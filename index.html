@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>D-A-CH Schach Pro League – Tabellenrechner</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#1b1f24;--mu:#6b7480;--bd:#dde1e6;--ac:#1f7a4d;--ac2:#e8f4ee;--rd:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171a;--card:#1d2126;--tx:#e8eaed;--mu:#9aa3ad;--bd:#2f353c;--ac:#4cc38a;--ac2:#1c2f26;--rd:#f2736b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171a;--card:#1d2126;--tx:#e8eaed;--mu:#9aa3ad;--bd:#2f353c;--ac:#4cc38a;--ac2:#1c2f26;--rd:#f2736b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+.w{max-width:860px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:4px 0 2px}.sub{color:var(--mu);font-size:13px;margin-bottom:12px}
+.tabs,.pills{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+button,select,input{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:6px 10px}
+button{cursor:pointer}button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+button.d{color:var(--rd)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:12px}
+.sc{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 6px;text-align:center;border-bottom:1px solid var(--bd);white-space:nowrap}
+th{color:var(--mu);font-weight:600;font-size:12px}
+td.l,th.l{text-align:left}td.p{font-weight:700}
+tr.top td:first-child{box-shadow:inset 3px 0 var(--ac)}
+.mu{color:var(--mu);font-size:12px}
+.g{display:grid;grid-template-columns:1fr 92px 1fr;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--bd)}
+.g .r{text-align:right}.g select{width:100%;text-align:center}
+.pr{margin-bottom:10px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input[type=number]{width:90px}
+.tag{display:inline-block;background:var(--ac2);color:var(--ac);border-radius:6px;padding:1px 7px;font-size:12px}
+</style></head><body><div class="w">
+<div class="row" style="flex-wrap:nowrap;gap:12px;margin-bottom:4px"><img src="data:image/jpeg;base64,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" alt="D-A-CH Schach Pro League" style="width:60px;height:60px;border-radius:12px;flex:none"><h1 id="t" style="margin:0"></h1></div><div class="sub" id="sb"></div>
+<div class="row" id="ss"></div><div class="tabs" id="tabs"></div><div id="v"></div></div>
+<script>
+const KEY='dach-liga-v1';
+const P=[["aniquilaci",2210],["Dark_p72",843],["Lucas",661],["L3o",585],["Friederike",1383],["Youssef",581],["Cxro_22",1236],["Hassnabi",1480],["knochibert",1318],["EDEN",1261]];
+const W=[
+"Lucas|L3o|bw;Cxro_22|Hassnabi|ww;aniquilaci|Dark_p72|wb;Youssef|Friederike|bw",
+"knochibert|Hassnabi|ww;Lucas|Dark_p72|ww;Cxro_22|Friederike|db;aniquilaci|Youssef|wb;L3o|EDEN|wb;knochibert|EDEN|wb",
+"EDEN|Hassnabi|bb;L3o|Dark_p72|bw;knochibert|Friederike|db;Lucas|Youssef|bw;Cxro_22|aniquilaci|bw",
+"EDEN|Lucas|wb;Cxro_22|knochibert|bw;aniquilaci|L3o|wb;Hassnabi|Youssef|wb;Friederike|Dark_p72|wb",
+"EDEN|Friederike|--;Cxro_22|L3o|--;aniquilaci|Hassnabi|--;Dark_p72|Youssef|bb;Lucas|knochibert|--"];
+const seed=()=>({season:"Saison 1",zones:[{a:1,b:4,c:'#1f9d55',l:'Playoffs'},{a:5,b:99,c:'#f59e0b',l:'Klassenerhalt'}],players:P.map(([n,e])=>({n,e})),weeks:W.map(w=>w.split(';').map(s=>{const[a,b,r]=s.split('|');return{a,b,h:r[0]=='-'?'':r[0],r:r[1]=='-'?'':r[1]}}))});
+const CN={aniquilaci:'Chymera473',Lucas:'SfLucas530',L3o:'LeoSh4rk',Friederike:'Sturmiii13',Youssef:'youssef45exe',Hassnabi:'johnny2546',EDEN:'DaVinci123456789',m0nkeyy:'BodyaKuzmich',werlo123:'Werlo12',Linus:'Linussupppen2'};
+function renameP(s,o,n){const f=x=>x===o?n:x;s.players.forEach(p=>{if(p.n===o)p.n=n});s.weeks.forEach(w=>w.forEach(q=>{q.a=f(q.a);q.b=f(q.b)}));(s.simp||[]).forEach(q=>{q.a=f(q.a);q.b=f(q.b)});
+ const po=s.po;if(po){if(po.ov)Object.values(po.ov).forEach(q=>{q.a=f(q.a);q.b=f(q.b)});if(po.draw)po.draw=po.draw.map(f)}
+ (s.sp||[]).forEach(e=>{e.n=f(e.n)});['dec','grp'].forEach(k=>{if(s[k]&&o in s[k]){s[k][n]=s[k][o];delete s[k][o]}})}
+function blitzSeason(){const W="aniquilaci|Cxro_22|wb;aniquilaci|Dark_p72|wb;aniquilaci|Lucas|wb;Cxro_22|Dark_p72|wb;Cxro_22|Lucas|wb;Dark_p72|Lucas|dd";
+return{season:'Blitz-Turnier',done:true,zones:[{a:1,b:1,c:'#f5b301',l:'Sieger'}],players:[["aniquilaci",0],["Cxro_22",0],["Dark_p72",0],["Lucas",0]].map(([n,e])=>({n,e})),weeks:[W.split(';').map(s=>{const[a,b,r]=s.split('|');return{a,b,h:r[0],r:r[1],s:false}})],sim:{},pts:{w:1,d:0.5,l:0},fmt:{mode:'Blitz',variant:'Standard',time:'5+3'},po:{q:0,p3:false,two:false,m:{}},dec:{Dark_p72:1,Lucas:2}}}
+function testSeason(){const T=[["aniquilaci",2208],["Cxro_22",1236],["Friederike",1330],["knochibert",1305],["m0nkeyy",1059],["Lucas",777],["werlo123",1646],["Linus",647],["Emil",0]];
+const W=["Lucas|Emil|-;Cxro_22|werlo123|-;Friederike|Linus|w;m0nkeyy|knochibert|w;aniquilaci|werlo123|w;Emil|Linus|-;Cxro_22|knochibert|w;Friederike|m0nkeyy|w",
+"Lucas|Cxro_22|b;aniquilaci|Lucas|w;Emil|werlo123|-;knochibert|Emil|w;m0nkeyy|Cxro_22|w;werlo123|Linus|-;Friederike|aniquilaci|b;Linus|m0nkeyy|-",
+"m0nkeyy|Lucas|w;Emil|Cxro_22|b;aniquilaci|Emil|w;Linus|Cxro_22|-;Friederike|knochibert|w;knochibert|Linus|-;Linus|aniquilaci|-;Cxro_22|aniquilaci|b",
+"knochibert|Lucas|w;Lucas|Friederike|w;Cxro_22|Friederike|w;aniquilaci|m0nkeyy|w;knochibert|aniquilaci|b"];
+return{season:'Test-Saison',done:true,zones:[{a:1,b:1,c:'#f5b301',l:'Meister'}],players:T.map(([n,e])=>({n,e})),weeks:W.map(w=>w.split(';').map(s=>{const[a,b,r]=s.split('|');return{a,b,h:r=='-'?'':r,r:'',s:true}})),sim:{},pts:{w:3,d:1,l:0},fmt:{mode:'',variant:'Standard',time:''},po:{q:0,p3:false,two:false,m:{}}}}
+let ALL,S;try{ALL=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(ALL&&ALL.players)ALL={cur:0,seasons:[ALL]};
+if(!ALL||!ALL.seasons||!ALL.seasons.length)ALL={cur:0,seasons:[seed()]};
+ALL.seasons.forEach(s=>{if(!s.zones)s.zones=seed().zones;if(!s.sim)s.sim={}});
+if(!ALL.testAdded){ALL.testAdded=true;ALL.seasons.unshift(testSeason());ALL.cur++}
+if(!ALL.blitzAdded){ALL.blitzAdded=true;ALL.seasons.push(blitzSeason())}
+if(!ALL.cn){ALL.cn=true;ALL.seasons.forEach(s=>Object.entries(CN).forEach(([o,n])=>{if(s.players.some(p=>p.n===o)&&!s.players.some(p=>p.n===n))renameP(s,o,n)}))}
+if(!ALL.seasons[ALL.cur])ALL.cur=0;S=ALL.seasons[ALL.cur];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ALL))}catch(e){}};
+let PGNMSG=[],ok=false,bad=false,rw=Math.max(0,S.weeks.length-1);
+let tab='tab',wk=Math.max(0,S.weeks.length-1),sw=wk,upTo='all';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const elo=n=>{const p=S.players.find(x=>x.n==n);return p?p.e:'–'};
+const PT=()=>S.pts||{w:3,d:1,l:0};
+const FM=()=>S.fmt||{mode:'Rapid',variant:'Standard',time:'15+10'};
+const zc=p=>{const z=S.zones.find(z=>z.a<=p&&p<=z.b);return z?z.c:'transparent'};
+const lab=n=>`${esc(n)} <span class="mu">(${elo(n)})</span>`;
+const NW=sim=>S.weeks.length+(sim?(S.simw||0):0);
+const PS=(wi,sim)=>{const o=(S.weeks[wi]||[]).map((q,qi)=>({q,h:R(wi,qi,'h',q,sim),r:R(wi,qi,'r',q,sim),s:q.s}));if(sim)(S.simp||[]).forEach(x=>{if(x.w==wi)o.push({q:x,h:x.h,r:x.r,s:x.s})});return o};
+const R=(wi,qi,f,q,sim)=>sim&&((wi+':'+qi+':'+f) in S.sim)?S.sim[wi+':'+qi+':'+f]:q[f];
+function calc(max,sim){
+ const m={};S.players.forEach(p=>m[p.n]={n:p.n,e:p.e,s:0,u:0,v:0,p:0,sb:0,bw:0,h:0,sp:0});
+ const G=[];const g=(w,b,x)=>{if(!x||!m[w]||!m[b])return;G.push([w,b,x]);
+  if(x=='d'){[w,b].forEach(k=>{m[k].u++;m[k].p+=PT().d})}
+  else{const win=x=='w'?w:b,lo=x=='w'?b:w;m[win].s++;if(x=='b')m[win].bw++;m[win].p+=PT().w;m[lo].v++;m[lo].p+=PT().l}};
+ for(let wi=0;wi<Math.min(max,NW(sim));wi++)PS(wi,sim).forEach(p=>{g(p.q.a,p.q.b,p.h);if(!p.s)g(p.q.b,p.q.a,p.r)});
+ G.forEach(([w,b,x])=>{if(x=='w')m[w].sb+=m[b].p;else if(x=='b')m[b].sb+=m[w].p;else{m[w].sb+=m[b].p/2;m[b].sb+=m[w].p/2}});
+ (S.sp||[]).forEach(e=>{if(m[e.n]){m[e.n].sp+=e.p;if(S.spd!==false)m[e.n].p-=e.p}});
+ const L=Object.values(m).map(x=>({...x,g:x.s+x.u+x.v})).sort((a,b)=>b.p-a.p||a.n.localeCompare(b.n)),out=[];
+ const dv=x=>(S.dec||{})[x.n]??99;
+ for(let i=0;i<L.length;){let j=i;while(j<L.length&&L[j].p==L[i].p)j++;const grp=L.slice(i,j);
+  if(grp.length>1){const set=new Set(grp.map(x=>x.n));
+   G.forEach(([w,b,x])=>{if(!set.has(w)||!set.has(b))return;const A=grp.find(y=>y.n==w),B=grp.find(y=>y.n==b);if(x=='w'){A.h+=PT().w;B.h+=PT().l}else if(x=='b'){B.h+=PT().w;A.h+=PT().l}else{A.h+=PT().d;B.h+=PT().d}});
+   grp.sort((a,b)=>b.h-a.h||b.sb-a.sb||b.bw-a.bw||dv(a)-dv(b)||a.n.localeCompare(b.n));
+   grp.forEach(x=>{x.tb=grp.some(y=>y!==x&&y.h==x.h&&y.sb==x.sb&&y.bw==x.bw);x.tie=grp.some(y=>y!==x&&y.h==x.h&&y.sb==x.sb&&y.bw==x.bw&&dv(y)==dv(x))})}
+  out.push(...grp);i=j}
+ return out;
+}
+const opt=(v,sel)=>`<option value="${v}" ${sel==v?'selected':''}>${v=='w'?PT().w+':'+PT().l:v=='d'?PT().d+':'+PT().d:v=='b'?PT().l+':'+PT().w:'–'}</option>`;
+function sel(a,i,j,f,v){return `<select data-a="${a}" data-i="${i}" data-j="${j}" data-f="${f}">${['','w','d','b'].map(x=>opt(x,v)).join('')}</select>`}
+function vTab(sim){
+ const n=sim||upTo=='all'?NW(sim):+upTo,t=calc(n,sim);
+ let lw=-1;for(let wi=Math.min(n,NW(sim))-1;wi>=0;wi--){if(PS(wi,sim).some(p=>p.h||p.r)){lw=wi;break}}
+ const pv={};if(lw>0)calc(lw,sim).forEach((x,i)=>pv[x.n]=i);
+ const tr=(x,i)=>{if(lw<1||pv[x.n]==null)return '';const d=pv[x.n]-i;return d>0?`<span style="color:#1f9d55">▲</span><span class="mu">${d}</span>`:d<0?`<span style="color:var(--rd)">▼</span><span class="mu">${-d}</span>`:'<span style="display:inline-block;width:12px;height:4px;background:#9aa3ad;border-radius:2px;vertical-align:middle"></span>'};
+ return `<div class="card" style="${sim?'display:none':''}"><div class="row"><span>Stand nach</span><select data-a="upto"><option value="all">aktuell</option>${S.weeks.map((_,i)=>`<option value="${i+1}" ${upTo==i+1?'selected':''}>Spieltag ${i+1}</option>`).join('')}</select></div></div>
+ <div class="card sc"><table><tr><th>#</th><th></th><th class="l">Spieler</th><th>Elo</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th>Pkt</th><th title="Sonneborn-Berger">SB</th><th title="Siege mit Schwarz">S■</th><th title="Strafpunkte">SP</th></tr>
+ ${t.map((x,i)=>`<tr><td style="box-shadow:inset 5px 0 ${zc(i+1)}">${i+1}</td><td>${tr(x,i)}</td><td class="l">${esc(x.n)}${x.tb?` <span title="Gleichstand – Entscheidungs-Match" style="color:${x.tie?'var(--rd)':'var(--mu)'}">⚖</span>`:''}</td><td class="mu">${x.e}</td><td>${x.g}</td><td>${x.s}</td><td>${x.u}</td><td>${x.v}</td><td class="p">${x.p}</td><td class="mu">${x.sb}</td><td class="mu">${x.bw}</td><td class="mu" style="color:var(--rd)">${x.sp||''}</td></tr>`).join('')}</table></div><div class="row mu" style="margin:-4px 0 8px">${S.zones.map(z=>`<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${z.c}"></span> ${esc(z.l)} (${z.a}${z.b>=99?'+':z.b>z.a?'–'+z.b:''})</span>`).join('')}</div>`;
+}
+function vWeeks(){
+ const w=S.weeks[wk]||[],used=new Set(w.flatMap(q=>[q.a,q.b])),free=S.players.filter(p=>!used.has(p.n));
+ const ps=S.players.map(p=>`<option>${esc(p.n)}</option>`).join('');
+ return `<div class="pills">${S.weeks.map((_,i)=>`<button class="${i==wk?'on':''}" data-a="wk" data-i="${i}">${i+1}</button>`).join('')}<button data-a="addwk">+ Spieltag</button>${S.weeks.length?'<button class="d" data-a="delwk">Spieltag löschen</button>':''}</div>
+ ${S.weeks.length?w.map((q,i)=>`<div class="card pr"><div class="row"><span class="tag">${esc(q.a)} – ${esc(q.b)}</span>${q.s?'<span class="mu">Einzelspiel</span>':''}<button data-a="tgl" data-i="${i}" style="margin-left:auto">${q.s?'+ Rückspiel':'Nur 1 Spiel'}</button><button class="d" data-a="delpr" data-i="${i}">✕</button></div>
+  <div class="g"><div>${lab(q.a)}</div><div>${sel('res',i,0,'h',q.h)}</div><div class="r">${lab(q.b)}</div></div>
+  ${q.s?'':`<div class="g"><div>${lab(q.b)}</div><div>${sel('res',i,1,'r',q.r)}</div><div class="r">${lab(q.a)}</div></div>`}
+  <div class="mu">${q.s?'Einzelspiel':'Hinspiel / Rückspiel'} · Ergebnis aus Sicht von Weiß (links)</div>${pgnTag('l:'+wk+':'+i+':h','Hinspiel')}${pgnTag('l:'+wk+':'+i+':r','Rückspiel')}</div>`).join(''):'<div class="card">Noch kein Spieltag.</div>'}
+ ${S.weeks.length?`<div class="card"><b>Neue Paarung</b><div class="row" style="margin-top:6px"><select id="pa">${ps}</select><span>vs</span><select id="pb">${ps}</select><select id="pm"><option value="2">Hin- &amp; Rückspiel</option><option value="1">Nur ein Spiel</option></select><button data-a="addpr">Hinzufügen</button></div>
+ <div class="mu" style="margin-top:6px">Spielfrei: ${free.length?free.map(p=>esc(p.n)).join(', '):'–'}</div></div>`:''}`+vPgn('lg')+vSP()+vDec();
+}
+function vPl(){
+ return `<div class="card sc"><table><tr><th class="l">Name (Chess.com)</th><th>Elo (Chess.com)</th><th></th></tr>
+ ${S.players.map((p,i)=>`<tr><td class="l"><input value="${esc(p.n)}" data-a="pname" data-i="${i}" style="width:100%;min-width:150px"></td><td><input type="number" value="${p.e}" data-a="elo" data-i="${i}"></td><td><button class="d" data-a="delpl" data-i="${i}">✕</button></td></tr>`).join('')}</table></div>
+ <div class="card"><b>Spieler hinzufügen</b><div class="row" style="margin-top:6px"><input id="nn" placeholder="Chess.com-Name"><input id="ne" type="number" placeholder="Elo"><button data-a="addpl">Hinzufügen</button></div></div>`;
+}
+function vSim(){
+ const E={w:PT().w+':'+PT().l,d:PT().d+':'+PT().d,b:PT().l+':'+PT().w};
+ const N=NW(1),ch=Object.keys(S.sim).length+(S.simp||[]).length+(S.simw||0);
+ if(sw>=N)sw=Math.max(0,N-1);
+ const ps=S.players.map(p=>`<option>${esc(p.n)}</option>`).join('');
+ const row=(x,y,val,at)=>`<div class="g"><div>${lab(x)}</div><div><select ${at}>${['','w','d','b'].map(o=>opt(o,val)).join('')}</select></div><div class="r">${lab(y)}</div></div>`;
+ let h=`<div class="card"><div class="mu">Nur zum Rechnen – die echten Ergebnisse und die echte Tabelle bleiben unverändert. Mit * markierte Spieltage gibt es nur im Rechner.</div><div class="row" style="margin-top:6px"><button class="d" data-a="simreset">Auf echte Ergebnisse zurücksetzen${ch?' ('+ch+' Änderungen)':''}</button></div></div>
+ <div class="pills">${Array.from({length:N},(_,i)=>`<button class="${i==sw?'on':''}" data-a="sw" data-i="${i}">${i+1}${i>=S.weeks.length?'*':''}</button>`).join('')}<button data-a="simaddwk">+ Spieltag</button>${S.simw?'<button class="d" data-a="simdelwk">Letzten Rechner-Spieltag löschen</button>':''}</div>`;
+ (S.weeks[sw]||[]).forEach((q,i)=>{const k=f=>sw+':'+i+':'+f;h+=`<div class="card pr"><span class="tag">${esc(q.a)} – ${esc(q.b)}</span>${q.s?' <span class="mu">Einzelspiel</span>':''}`+[['h',q.a,q.b]].concat(q.s?[]:[['r',q.b,q.a]]).map(([f,x,y])=>row(x,y,R(sw,i,f,q,1),`data-a="sres" data-i="${i}" data-f="${f}"`)+`<div class="mu">Echt: ${q[f]?E[q[f]]:'offen'}${(k(f) in S.sim)?' · <b>geändert</b>':''}</div>`).join('')+'</div>'});
+ (S.simp||[]).forEach((x,xi)=>{if(x.w!=sw)return;h+=`<div class="card pr"><div class="row"><span class="tag">${esc(x.a)} – ${esc(x.b)}</span><span class="mu">Rechner-Paarung${x.s?' · Einzelspiel':''}</span><button data-a="sxtgl" data-i="${xi}" style="margin-left:auto">${x.s?'+ Rückspiel':'Nur 1 Spiel'}</button><button class="d" data-a="sxdel" data-i="${xi}">✕</button></div>`+[['h',x.a,x.b]].concat(x.s?[]:[['r',x.b,x.a]]).map(([f,a,b])=>row(a,b,x[f],`data-a="sxres" data-i="${xi}" data-f="${f}"`)).join('')+'</div>'});
+ h+=`<div class="card"><b>Paarung im Rechner ansetzen</b><div class="row" style="margin-top:6px"><select id="spa">${ps}</select><span>vs</span><select id="spb">${ps}</select><select id="spm"><option value="2">Hin- &amp; Rückspiel</option><option value="1">Nur ein Spiel</option></select><button data-a="simaddpr">Hinzufügen</button></div></div>`;
+ return h+'<h3 style="margin:14px 0 4px">Tabelle (Rechner)</h3>'+(S.sys=='gruppe'?vTabG(1):vTab(1));
+}
+function vSimOld(){
+ const w=S.weeks[sw]||[];const ch=Object.keys(S.sim).length;
+ const E={w:PT().w+':'+PT().l,d:PT().d+':'+PT().d,b:PT().l+':'+PT().w};
+ return `<div class="card"><div class="mu">Nur zum Rechnen – die echten Ergebnisse und die echte Tabelle bleiben unverändert.</div><div class="row" style="margin-top:6px"><button class="d" data-a="simreset">Auf echte Ergebnisse zurücksetzen${ch?' ('+ch+' Änderungen)':''}</button></div></div>
+ <div class="pills">${S.weeks.map((_,i)=>`<button class="${i==sw?'on':''}" data-a="sw" data-i="${i}">${i+1}</button>`).join('')}</div>
+ ${w.map((q,i)=>`<div class="card pr"><span class="tag">${esc(q.a)} – ${esc(q.b)}</span>${[['h',q.a,q.b],...(q.s?[]:[['r',q.b,q.a]])].map(([f,x,y])=>`<div class="g"><div>${lab(x)}</div><div><select data-a="sres" data-i="${i}" data-f="${f}">${['','w','d','b'].map(o=>opt(o,R(sw,i,f,q,1))).join('')}</select></div><div class="r">${lab(y)}</div></div><div class="mu">Echt: ${q[f]?E[q[f]]:'offen'}${((sw+':'+i+':'+f) in S.sim)?' · <b>geändert</b>':''}</div>`).join('')}</div>`).join('')}`
+ +'<h3 style="margin:14px 0 4px">Tabelle (Rechner)</h3>'+vTab(1);
+}
+function vRes(){
+ if(rw>=S.weeks.length)rw=Math.max(0,S.weeks.length-1);
+ const w=S.weeks[rw]||[],used=new Set(w.flatMap(q=>[q.a,q.b])),free=S.players.filter(p=>!used.has(p.n));
+ const E={w:PT().w+':'+PT().l,d:PT().d+':'+PT().d,b:PT().l+':'+PT().w};
+ const gm=(x,y,v)=>`<div class="g"><div>${lab(x)}</div><div style="text-align:center;font-weight:700">${v?E[v]:'–'}</div><div class="r">${lab(y)}</div></div>`;
+ return `<div class="pills">${S.weeks.map((_,i)=>`<button class="${i==rw?'on':''}" data-a="rw" data-i="${i}">${i+1}</button>`).join('')}</div>`
+ +(w.length?`<div class="mu" style="margin-bottom:8px">Spieltag ${rw+1} · Ergebnis aus Sicht von Weiß (links) · „–“ = noch nicht gespielt</div>`+w.map((q,qi)=>`<div class="card pr"><span class="tag">${esc(q.a)} – ${esc(q.b)}</span>${q.s?' <span class="mu">Einzelspiel</span>':''}${gm(q.a,q.b,q.h)}${q.s?'':gm(q.b,q.a,q.r)}${pgnTag('l:'+rw+':'+qi+':h','Hinspiel')}${pgnTag('l:'+rw+':'+qi+':r','Rückspiel')}</div>`).join('')+`<div class="mu">Spielfrei: ${free.length?free.map(p=>esc(p.n)).join(', '):'–'}</div>`:'<div class="card">Noch keine Paarungen.</div>');
+}
+const POe=()=>S.po||(S.po={q:4,p3:true,two:true,m:{}});
+function mres(id,a,b){if(a=='BYE'&&b=='BYE')return{win:'BYE',done:true,pa:0,pb:0,bye:true};if(a=='BYE'||b=='BYE'){const w=a=='BYE'?b:a;return w?{win:w,lose:'BYE',done:true,pa:0,pb:0,bye:true}:{}}if(!a||!b)return{};const m=POe().m[id]||{},two=POe().two,bo3=POe().bo3,P=PT(),fl=!!m.f,PA={w:P.w,d:P.d,b:P.l},PB={w:P.l,d:P.d,b:P.w};
+const ga=(v,wa)=>v?(wa?PA[v]:PB[v]):0,gb=(v,wa)=>v?(wa?PB[v]:PA[v]):0;
+const pa=ga(m.h,!fl)+(two?ga(m.r,fl):0),pb=gb(m.h,!fl)+(two?gb(m.r,fl):0);
+const done=!!m.h&&(!two||!!m.r);let win=null;
+if(done){if(pa>pb)win=a;else if(pb>pa)win=b;else if(bo3&&m.e=='a')win=a;else if(bo3&&m.e=='b')win=b;else if(m.w=='a')win=a;else if(m.w=='b')win=b}
+return{pa,pb,done,win,lose:win?(win==a?b:a):null,need3:!!(bo3&&done&&pa==pb),tie:done&&pa==pb&&!win}}
+const SC=()=>S.sc||(S.sc={groups:2,adv:2,direct:8,zw:8});
+const sysName=()=>({liga:'Liga',ko:'K.o.-System',gruppe:'Gruppenphase + K.o.',ligako:'Ligaphase + K.o.'})[S.sys||'liga'];
+const MK=(id,a,b,la,lb)=>{const o=(S.po&&S.po.ov||{})[id];if(o){a=o.a||a;b=o.b||b}return{id,a,b,la,lb,r:mres(id,a,b)}};
+function ovUI(x){const o=(POe().ov||{})[x.id]||{},L=['',...S.players.map(p=>p.n),'BYE'],sl=(k,v)=>`<select data-a="pov" data-id="${x.id}" data-s="${k}">${L.map(n=>`<option value="${esc(n)}" ${v==n?'selected':''}>${n==''?'automatisch':n=='BYE'?'Freilos':esc(n)}</option>`).join('')}</select>`;
+ return `<div class="row" style="margin-bottom:6px"><span class="mu">Paarung setzen:</span>${sl('a',o.a||'')}<span class="mu">vs</span>${sl('b',o.b||'')}${o.a||o.b?`<span class="tag">manuell</span><button class="d" data-a="povdel" data-id="${x.id}">zurücksetzen</button>`:''}</div>`}
+function rr(a){a=[...a];if(a.length%2)a.push(null);const n=a.length,R=[];for(let r=0;r<n-1;r++){const ps=[];for(let i=0;i<n/2;i++){const x=a[i],y=a[n-1-i];if(x&&y)ps.push(r%2?[y,x]:[x,y])}R.push(ps);a.splice(1,0,a.pop())}return R}
+function ligaZones(){const D=SC().direct,Z=SC().zw;S.zones=[{a:1,b:D,c:'#1f9d55',l:'Direkt in der K.o.-Phase'}];if(Z>0)S.zones.push({a:D+1,b:D+2*Z,c:'#f59e0b',l:'Zwischenrunde'});S.zones.push({a:D+2*Z+1,b:99,c:'#b3261e',l:'Ausgeschieden'})}
+function koPlan(){const sys=S.sys||'liga',t=calc(NW()),names=t.map(x=>x.n),sc=SC();let pre=[],seeds=[],slot=false,lb=null;
+ if(sys=='ko'){seeds=[...S.players].sort((a,b)=>b.e-a.e).map(p=>p.n)}
+ else if(sys=='gruppe'){const g=sc.groups,k=sc.adv,L='ABCDEFGH',G=Array.from({length:g},(_,i)=>t.filter(x=>(S.grp||{})[x.n]===i)),W=G.map(r=>r[0]||null),Rn=G.map(r=>r[1]||null);
+  if(k==1){const w=W.filter(Boolean).sort((a,b)=>b.p-a.p||b.sb-a.sb);seeds=Array.from({length:g},(_,i)=>w[i]?w[i].n:null)}
+  else{const top=[],bot=[],tl=[],bl=[];for(let i=0;i<g;i+=2){top.push(W[i]&&W[i].n,Rn[i+1]&&Rn[i+1].n);tl.push('1. Gr. '+L[i],'2. Gr. '+L[i+1]);bot.push(W[i+1]&&W[i+1].n,Rn[i]&&Rn[i].n);bl.push('1. Gr. '+L[i+1],'2. Gr. '+L[i])}seeds=top.concat(bot);lb=tl.concat(bl);slot=true}}
+ else if(sys=='ligako'){const D=sc.direct,Z=sc.zw;seeds=Array.from({length:D},(_,i)=>names[i]||null);lb=seeds.map((_,i)=>'Platz '+(i+1));
+  if(Z>0){const ms=[];for(let j=1;j<=Z;j++)ms.push(MK('Z'+j,names[D+j-1]||null,names[D+2*Z-j]||null,'Platz '+(D+j),'Platz '+(D+2*Z+1-j)));pre=[['Zwischenrunde',ms]];ms.forEach((m,j)=>{seeds.push(m.r.win||null);lb.push('Sieger Z'+(j+1))})}}
+ else{const q=POe().q;seeds=Array.from({length:q},(_,i)=>names[i]||null)}
+ if(POe().seed=='draw'&&(sys=='liga'||sys=='ko')){const n=sys=='liga'?POe().q:seeds.length;seeds=Array.from({length:n},(_,i)=>(POe().draw||[])[i]||null);lb=seeds.map((_,i)=>'Position '+(i+1))}
+ if(sys!='liga'&&seeds.length>1){let P=1;while(P<seeds.length)P*=2;while(seeds.length<P){seeds.push('BYE');if(lb)lb.push('Freilos')}}
+ return{pre,seeds,slot,lb}}
+function buildKO(seeds,slot,pre,p3,lb){const P=seeds.length;if(P<2)return pre;const R=[...pre];
+ let order=[1];while(order.length<P){const n=order.length*2;order=order.flatMap(x=>[x,n+1-x])}
+ let cur=slot?seeds.map((n,i)=>({n,l:(lb&&lb[i])||'Slot '+(i+1)})):order.map(s=>({n:seeds[s-1]??null,l:(lb&&lb[s-1])||'Platz '+s}));
+ let size=P,sf=null;const T={32:'Sechzehntelfinale',16:'Achtelfinale',8:'Viertelfinale',4:'Halbfinale',2:'Finale'},C={32:'SZ',16:'AF',8:'QF',4:'SF',2:'F'};
+ while(size>=2){const ms=[];for(let i=0;i<size;i+=2){const a=cur[i],b=cur[i+1];ms.push(MK(size==2?'F':C[size]+(i/2+1),a.n,b.n,a.l,b.l))}
+  R.push([T[size]||'Runde',ms]);if(size==4)sf=ms;cur=ms.map((m,i)=>({n:m.r.win||null,l:'Sieger '+(C[size]||'')+(size==2?'':(i+1))}));size/=2}
+ if(p3&&sf)R.push(['Spiel um Platz 3',[MK('P3',sf[0].r.lose,sf[1].r.lose,'Verlierer SF1','Verlierer SF2')]]);
+ return R}
+function vTabG(sim){const t=calc(NW(sim),sim),g=SC().groups,k=SC().adv;
+ return Array.from({length:g},(_,i)=>{const rows=t.filter(x=>(S.grp||{})[x.n]===i);return `<h3 style="margin:14px 0 4px">Gruppe ${'ABCDEFGH'[i]}</h3><div class="card sc"><table><tr><th>#</th><th class="l">Spieler</th><th>Elo</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th>Pkt</th></tr>${rows.map((x,j)=>`<tr><td style="box-shadow:inset 5px 0 ${j<k?'#1f9d55':'transparent'}">${j+1}</td><td class="l">${esc(x.n)}${x.tb?' <span title="Gleichstand">⚖</span>':''}</td><td class="mu">${x.e}</td><td>${x.g}</td><td>${x.s}</td><td>${x.u}</td><td>${x.v}</td><td class="p">${x.p}</td></tr>`).join('')||'<tr><td colspan="8" class="mu">Keine Spieler zugeordnet</td></tr>'}</table></div>`}).join('')+`<div class="mu">Grün = qualifiziert für die K.o.-Phase (${k} pro Gruppe)</div>`}
+function sysCfg(){const sys=S.sys||'liga',sc=SC(),g=sc.groups,sel=(a,o,c)=>`<select data-a="${a}">${o.map(v=>`<option value="${v}" ${c==v?'selected':''}>${v}</option>`).join('')}</select>`;
+ if(sys=='gruppe')return `<div class="row"><span>Gruppen</span>${sel('gn',[2,4],g)}<span>Weiter pro Gruppe</span>${sel('ga',[1,2],sc.adv)}</div><div class="mu" style="margin:6px 0">Zuordnung der Spieler (ohne Gruppe fehlt ein Spieler in den Tabellen):</div>${S.players.map(p=>`<div class="row" style="margin-bottom:4px"><span style="min-width:120px">${esc(p.n)}</span><select data-a="gr" data-n="${esc(p.n)}"><option value="">–</option>${Array.from({length:g},(_,i)=>`<option value="${i}" ${(S.grp||{})[p.n]===i?'selected':''}>Gruppe ${'ABCDEFGH'[i]}</option>`).join('')}</select></div>`).join('')}<div class="row" style="margin-top:6px"><button data-a="gauto">Automatisch nach Elo verteilen</button><button data-a="genrr">Gruppenspielplan erzeugen</button></div><div class="mu" style="margin-top:6px">${g*sc.adv} Spieler kommen in die K.o.-Phase.</div>`;
+ if(sys=='ligako')return `<div class="row"><span>Direkt qualifiziert</span>${sel('dir',[2,4,8,16],sc.direct)}<span>Zwischenrunde (Duelle)</span>${sel('zw',[0,2,4,8,16],sc.zw)}</div><div class="mu" style="margin-top:6px">Direkt: Plätze 1–${sc.direct}. Zwischenrunde: Plätze ${sc.direct+1}–${sc.direct+2*sc.zw} (z. B. 9 gegen 24). K.o.-Feld: ${sc.direct+sc.zw} Spieler. Die Zonenfarben werden automatisch gesetzt.</div>`;
+ if(sys=='ko')return `<div class="mu">Alle ${S.players.length} Spieler spielen im K.o.-System. Setzung nach Elo, bei ungerader Zahl gibt es Freilose. Spiel um Platz 3 und Hin-/Rückspiel stellst du in der Karte Playoffs ein. Ergebnisse trägst du im Reiter K.o.-Phase ein.</div>`;
+ return `<div class="mu">Jeder gegen Jeden, danach optional Playoffs (Karte Playoffs).</div><div style="margin-top:6px"><button data-a="genrr">Spielplan (Jeder gegen Jeden) erzeugen</button></div>`}
+function bracket(t){const p=POe(),sd=i=>t[i-1]||null,R=[],mk=(id,a,b,la,lb)=>({id,a,b,la,lb,r:mres(id,a,b)});let sf;
+ if(p.q==8){const Q=[[1,8],[4,5],[2,7],[3,6]].map((s,i)=>mk('QF'+(i+1),sd(s[0]),sd(s[1]),'Platz '+s[0],'Platz '+s[1]));R.push(['Viertelfinale',Q]);sf=[mk('SF1',Q[0].r.win,Q[1].r.win,'Sieger QF1','Sieger QF2'),mk('SF2',Q[2].r.win,Q[3].r.win,'Sieger QF3','Sieger QF4')];R.push(['Halbfinale',sf])}
+ else if(p.q==4){sf=[mk('SF1',sd(1),sd(4),'Platz 1','Platz 4'),mk('SF2',sd(2),sd(3),'Platz 2','Platz 3')];R.push(['Halbfinale',sf])}
+ if(sf){R.push(['Finale',[mk('F',sf[0].r.win,sf[1].r.win,'Sieger SF1','Sieger SF2')]]);if(p.p3)R.push(['Spiel um Platz 3',[mk('P3',sf[0].r.lose,sf[1].r.lose,'Verlierer SF1','Verlierer SF2')]])}
+ else R.push(['Finale',[mk('F',sd(1),sd(2),'Platz 1','Platz 2')]]);
+ return R}
+function vPO(){
+ const p=POe(),E={w:PT().w+':'+PT().l,d:PT().d+':'+PT().d,b:PT().l+':'+PT().w};
+ if((S.sys||'liga')=='liga'&&!p.q)return '<div class="card">Für diese Saison sind keine Playoffs eingestellt (Reiter Saison).</div>';
+ const t=calc(NW()).map(x=>x.n),pl=koPlan(),R=buildKO(pl.seeds,pl.slot,pl.pre,p.p3,pl.lb),FR=R.find(r=>r[0]=='Finale'),F=FR?FR[1][0].r:{};
+ if(!R.length)return '<div class="card">Noch keine Teilnehmer für die K.o.-Phase.</div>';
+ const nm=(n,l)=>n=='BYE'?'<span class="mu">Freilos</span>':n?`${((S.sys||'liga')=='liga'||S.sys=='ligako')&&POe().seed!='draw'?'<span class="mu">#'+(t.indexOf(n)+1)+'</span> ':''}${esc(n)} <span class="mu">(${elo(n)})</span>`:`<span class="mu">${l}</span>`;
+ const gr=(x,f,wh,bl,lw,lb,m,rdy)=>`<div class="g"><div>${nm(wh,lw)}</div><div style="text-align:center">${ok&&rdy?`<select data-a="pres" data-id="${x.id}" data-f="${f}">${['','w','d','b'].map(o=>opt(o,m[f]||'')).join('')}</select>`:`<b>${m[f]?E[m[f]]:'–'}</b>`}</div><div class="r">${nm(bl,lb)}</div></div>`;
+ return `<div class="mu" style="margin-bottom:8px">${sysName()} · ${pl.seeds.filter(x=>x&&x!='BYE').length} Teilnehmer · ${p.two?'Hin- & Rückspiel':'Einzelspiel'} · Ergebnis aus Sicht von Weiß (links)</div>${F.win?`<div class="card">🏆 <b>Meister: ${esc(F.win)}</b></div>`:''}`
+ +R.map(([ti,ms])=>`<h3 style="margin:14px 0 6px">${ti}</h3>`+ms.map(x=>{const m=p.m[x.id]||{},rdy=x.a&&x.b&&!x.r.bye;return `<div class="card pr">${ok?ovUI(x):''}${gr(x,'h',m.f?x.b:x.a,m.f?x.a:x.b,m.f?x.lb:x.la,m.f?x.la:x.lb,m,rdy)}${p.two?gr(x,'r',m.f?x.a:x.b,m.f?x.b:x.a,m.f?x.la:x.lb,m.f?x.lb:x.la,m,rdy):''}${ok&&rdy?`<label class="mu"><input type="checkbox" data-a="pflip" data-id="${x.id}" ${m.f?'checked':''}> Farben in Match 1 getauscht (Auslosung)</label>`:''}${x.r.need3?(ok?`<div class="row" style="margin-top:6px"><span class="mu">Entscheidungsspiel (nach zwei Partien unentschieden):</span><select data-a="pres" data-id="${x.id}" data-f="e"><option value="">–</option><option value="a" ${m.e=='a'?'selected':''}>${esc(x.a)} gewinnt</option><option value="b" ${m.e=='b'?'selected':''}>${esc(x.b)} gewinnt</option><option value="d" ${m.e=='d'?'selected':''}>Remis</option></select></div>`:'<div class="mu">Entscheidungsspiel nötig</div>'):''}${pgnTag('p:'+x.id+':h','Match 1')}${pgnTag('p:'+x.id+':r','Match 2')}${pgnTag('p:'+x.id+':e','Entscheidungsspiel')}${x.r.win?`<div class="mu">Sieger: <b>${esc(x.r.win)}</b> (${x.r.pa}:${x.r.pb})</div>`:''}${x.r.tie&&(!x.r.need3||m.e=='d')?(ok?`<div class="row" style="margin-top:6px"><span class="mu">Gleichstand – Entscheidungs-Match (Weiß 5 Min / Schwarz 4 Min):</span><select data-a="pres" data-id="${x.id}" data-f="w"><option value="">Sieger wählen…</option><option value="a" ${m.w=='a'?'selected':''}>${esc(x.a)}</option><option value="b" ${m.w=='b'?'selected':''}>${esc(x.b)}</option></select></div>`:'<div class="mu">Gleichstand – Entscheidungs-Match nötig</div>'):''}</div>`}).join('')).join('')+(ok?vPgn('po'):vLock());
+}
+const findP=n=>S.players.find(p=>p.n.toLowerCase()==(n||'').toLowerCase());
+function parsePGN(t){let parts=t.split(/\n\s*\n(?=\[Event )/).map(x=>x.trim()).filter(x=>/\[White /.test(x));if(!parts.length&&/\[White /.test(t))parts=[t.trim()];
+ return parts.map(g=>{const h=k=>{const m=g.match(new RegExp('\\['+k+' "([^"]*)"\\]'));return m?m[1]:''};const r=h('Result');return{w:h('White'),b:h('Black'),res:r=='1-0'?'w':r=='0-1'?'b':r=='1/2-1/2'?'d':'',u:h('Link')||(/lichess\.org/.test(h('Site'))?h('Site'):''),g}})}
+function pgnFix(fn){const o=S.pgn||{},n={};Object.entries(o).forEach(([k,v])=>{if(k[0]!='l'){n[k]=v;return}const[,wi,qi,f]=k.split(':'),r=fn(+wi,+qi,f);if(r)n['l:'+r[0]+':'+r[1]+':'+f]=v});S.pgn=n}
+function pgnTag(k,l){const e=(S.pgn||{})[k];if(!e)return '';return `<div class="mu">${l}: ${e.u?`<a href="${esc(e.u)}" target="_blank" rel="noopener" style="color:var(--ac)">Partie ansehen</a> · `:''}<details style="display:inline"><summary style="display:inline;cursor:pointer">PGN</summary><pre style="white-space:pre-wrap;font-size:11px;max-height:160px;overflow:auto">${esc(e.g)}</pre></details></div>`}
+function pgnLeague(x){const W=findP(x.w),B=findP(x.b);if(!W||!B)return 'Spieler nicht gefunden: '+(W?'':x.w+' ')+(B?'':x.b);if(!x.res)return 'Kein Endergebnis in der PGN ('+x.w+' – '+x.b+')';
+ const c=[];S.weeks.forEach((w,wi)=>w.forEach((q,qi)=>{if(q.a==W.n&&q.b==B.n)c.push({wi,qi,f:'h'});else if(!q.s&&q.a==B.n&&q.b==W.n)c.push({wi,qi,f:'r'})}));
+ c.sort((u,v)=>(S.weeks[u.wi][u.qi][u.f]?1:0)-(S.weeks[v.wi][v.qi][v.f]?1:0)||(u.wi==wk?0:1)-(v.wi==wk?0:1)||u.wi-v.wi);
+ const E={w:PT().w+':'+PT().l,d:PT().d+':'+PT().d,b:PT().l+':'+PT().w};let t=c[0];
+ if(!t){if(!S.weeks[wk])return 'Keine Paarung '+W.n+' – '+B.n+' gefunden und kein Spieltag vorhanden.';if(!confirm('Keine Paarung '+W.n+' – '+B.n+' gefunden. Als Einzelspiel in Spieltag '+(wk+1)+' anlegen?'))return 'Übersprungen: '+W.n+' – '+B.n;S.weeks[wk].push({a:W.n,b:B.n,h:'',r:'',s:true});t={wi:wk,qi:S.weeks[wk].length-1,f:'h'}}
+ const q=S.weeks[t.wi][t.qi];if(q[t.f]&&q[t.f]!=x.res&&!confirm('Für '+W.n+' – '+B.n+' ist schon ein anderes Ergebnis eingetragen. Überschreiben?'))return 'Übersprungen: '+W.n+' – '+B.n;
+ q[t.f]=x.res;(S.pgn=S.pgn||{})['l:'+t.wi+':'+t.qi+':'+t.f]={u:x.u,g:x.g};
+ return '✓ '+W.n+' – '+B.n+': '+E[x.res]+' (Spieltag '+(t.wi+1)+', '+(t.f=='h'?'Hinspiel':'Rückspiel')+')'}
+function pgnPO(x){const W=findP(x.w),B=findP(x.b);if(!W||!B)return 'Spieler nicht gefunden: '+(W?'':x.w+' ')+(B?'':x.b);if(!x.res)return 'Kein Endergebnis in der PGN ('+x.w+' – '+x.b+')';
+ const p=POe(),pl=koPlan(),R=buildKO(pl.seeds,pl.slot,pl.pre,p.p3,pl.lb);let M=null;R.forEach(r=>r[1].forEach(y=>{if(y.a&&y.b&&((y.a==W.n&&y.b==B.n)||(y.a==B.n&&y.b==W.n)))M=M||y}));
+ if(!M)return 'Keine passende Playoff-Paarung für '+W.n+' – '+B.n+' (Paarung ggf. zuerst setzen)';
+ const m=p.m[M.id]=p.m[M.id]||{h:'',r:'',w:''},fw=m.f?M.b:M.a;let f;
+ if(p.two){if(W.n==fw&&!m.h)f='h';else if(W.n!=fw&&!m.r)f='r';else if(M.r.need3)f='e';else f=W.n==fw?'h':'r'}else{f='h';m.f=W.n!=M.a}
+ let v=x.res;if(f=='e')v=x.res=='d'?'d':((x.res=='w')==(W.n==M.a)?'a':'b');
+ if(m[f]&&m[f]!=v&&!confirm('Für dieses Duell ist schon ein Ergebnis eingetragen. Überschreiben?'))return 'Übersprungen: '+W.n+' – '+B.n;
+ m[f]=v;(S.pgn=S.pgn||{})['p:'+M.id+':'+f]={u:x.u,g:x.g};
+ return '✓ '+W.n+' – '+B.n+': '+({w:'1-0',b:'0-1',d:'Remis'})[x.res]+' ('+M.id+', '+({h:'Match 1',r:'Match 2',e:'Entscheidungsspiel'})[f]+')'}
+function vPgn(m){return `<div class="card"><b>♟ Partie per PGN eintragen</b><div class="mu" style="margin:4px 0 8px">PGN der Partie einfügen (Chess.com: Teilen → PGN, Lichess: PGN unter dem Brett). Das Ergebnis wird automatisch bei der passenden Paarung eingetragen, auch mehrere Partien auf einmal. Die manuelle Eingabe geht weiterhin.</div><textarea id="pgnt" rows="6" placeholder="PGN hier einfügen" style="width:100%;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px"></textarea><div class="row" style="margin-top:6px"><input id="pgnu" placeholder="Link zur Partie (optional)" style="flex:1;min-width:180px"><button class="on" data-a="pgnadd" data-m="${m}">Auswerten &amp; eintragen</button></div>${PGNMSG.length?`<div style="margin-top:8px">${PGNMSG.map(x=>`<div class="mu">${esc(x)}</div>`).join('')}</div>`:''}</div>`}
+const SPR=[['Ergebnis zu spät gemeldet',1],['Unentschuldigtes Fehlen',2],['Unsportlichkeit während des Matches',2],['Nachgewiesenes Cheating',8],['Absichtliche Ergebnisabsprache',8]];
+function spList(del){const L=S.sp||[];return L.length?L.map((e,i)=>`<div class="row" style="margin-bottom:4px"><span style="min-width:110px">${esc(e.n)}</span><span class="mu" style="flex:1">${esc(e.w)}${e.d?' · '+e.d:''}</span><b style="color:var(--rd)">${e.p} SP</b>${del?`<button class="d" data-a="spdel" data-i="${i}">✕</button>`:''}</div>`).join(''):'<div class="mu">Keine Strafpunkte.</div>'}
+function vSPread(){return (S.sp||[]).length?`<div class="card" style="margin-top:12px"><b>Strafpunkte</b><div style="margin-top:6px">${spList(false)}</div></div>`:''}
+function vSP(){const ps=S.players.map(p=>`<option>${esc(p.n)}</option>`).join('');
+ return `<div class="card"><b>Strafpunkte (SP)</b><div class="mu" style="margin:4px 0 8px">Leicht 1 SP: Ergebnis zu spät gemeldet · Mittel 2 SP: Unentschuldigtes Fehlen, Unsportlichkeit während des Matches · Hart 8 SP: Nachgewiesenes Cheating, absichtliche Ergebnisabsprache</div><label class="mu"><input type="checkbox" data-a="spd" ${S.spd!==false?'checked':''}> Strafpunkte von den Tabellenpunkten abziehen</label><div class="row" style="margin:8px 0"><select id="spn">${ps}</select><select id="spr">${SPR.map((r,i)=>`<option value="${i}">${r[0]} (${r[1]} SP)</option>`).join('')}<option value="x">Anderer Grund …</option></select></div><div class="row" style="margin-bottom:8px"><input id="spt" placeholder="Eigener Grund" style="width:160px"><input id="spp" type="number" min="1" placeholder="SP" style="width:70px"><button data-a="spadd">Strafpunkte eintragen</button></div>${spList(true)}</div>`}
+function vDec(){const t=calc(NW()).filter(x=>x.tb);if(!t.length)return '';
+ return `<div class="card"><b>⚖ Entscheidungs-Match</b><div class="mu" style="margin:4px 0 8px">Diese Spieler sind nach Punkten, direktem Vergleich, Sonneborn-Berger und Siegen mit Schwarz gleichauf. Entscheidungs-Match: Weiß 5 Min / Schwarz 4 Min (FIDE). Rang eintragen (1 = Sieger).</div>${t.map(x=>`<div class="row" style="margin-bottom:6px"><span style="min-width:120px">${esc(x.n)}</span><input type="number" min="1" value="${(S.dec||{})[x.n]??''}" data-a="dec" data-n="${esc(x.n)}" style="width:70px"></div>`).join('')}</div>`}
+function withS(s,f){const o=S;S=s;try{return f()}finally{S=o}}
+function podium(s){return withS(s,()=>{const t=calc(NW()),p=POe();const pl=koPlan(),R=buildKO(pl.seeds,pl.slot,pl.pre,p.p3,pl.lb);if(R.length){const FR=R.find(r=>r[0]=='Finale'),F=FR?FR[1][0].r:{},P3=R.find(r=>r[0]=='Spiel um Platz 3');return{c:F.win||null,s:F.lose||null,t:P3?P3[1][0].r.win:null}}return{c:t[0]&&t[0].g?t[0].n:null,s:t[1]?t[1].n:null,t:t[2]?t[2].n:null}})}
+function vEhr(){
+ const P=podium(S),pl=(n,m,h,sz)=>`<div style="flex:1;text-align:center"><div style="font-size:${sz}px">${m}</div><div style="font-weight:700">${n?esc(n):'–'}</div><div class="mu">${n?'Elo '+elo(n):'&nbsp;'}</div><div style="height:${h}px;background:var(--ac2);border:1px solid var(--bd);border-radius:8px 8px 0 0;margin-top:6px"></div></div>`;
+ if(!P.c)return `<div class="card">Noch kein Sieger ermittelt. ${POe().q?'Die Playoffs sind noch nicht entschieden.':'Es gibt noch keine Tabelle.'}</div>`;
+ return (S.done?'':'<div class="mu" style="margin-bottom:8px">Diese Saison ist noch nicht als abgeschlossen markiert (Reiter Saison) und zählt deshalb noch nicht in der Hall of Fame.</div>')+`<div class="card"><div style="text-align:center;font-size:18px;font-weight:700;margin-bottom:10px">Siegerehrung · ${esc(S.season)}</div><div style="display:flex;gap:8px;align-items:flex-end">${pl(P.s,'🥈',70,28)}${pl(P.c,'🥇',100,36)}${pl(P.t,'🥉',50,28)}</div><div style="text-align:center;margin-top:14px">🏆 <b>Meister: ${esc(P.c)}</b></div></div>`;
+}
+function vHof(){
+ const A={},hist=[],mk=n=>A[n]=A[n]||{n,t1:0,t2:0,t3:0,ss:0,g:0,w:0,u:0,l:0,p:0,ti:[]};
+ ALL.seasons.forEach(s=>{const o=withS(s,()=>({f:FM(),tab:calc(NW())})),P=podium(s);hist.push({s,P,f:o.f});if(!s.done)return;
+  o.tab.forEach(x=>{const a=mk(x.n);a.ss++;a.g+=x.g;a.w+=x.s;a.u+=x.u;a.l+=x.v;a.p+=x.p});
+  [[P.c,'t1'],[P.s,'t2'],[P.t,'t3']].forEach(([n,k])=>{if(n){const a=mk(n);a[k]++;if(k=='t1')a.ti.push(s.season)}})});
+ const L=Object.values(A).sort((a,b)=>b.t1-a.t1||b.t2-a.t2||b.t3-a.t3||b.p-a.p);
+ const fs=f=>[f.mode,f.variant&&f.variant!='Standard'?f.variant:'',f.time].filter(Boolean).join(' · ');
+ if(!L.length)return '<div class="card">Noch keine abgeschlossene Saison. Markiere eine Saison im Reiter Saison als abgeschlossen, dann erscheinen Meister und Statistiken hier.</div>';
+ return `<h3 style="margin:4px 0 6px">🏛 Hall of Fame</h3><div class="card sc"><table><tr><th>#</th><th class="l">Spieler</th><th>🥇</th><th>🥈</th><th>🥉</th><th>Saisons</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th>Pkt</th></tr>${L.map((a,i)=>`<tr><td>${i+1}</td><td class="l">${esc(a.n)}${a.ti.length?`<div class="mu">${a.ti.map(esc).join(', ')}</div>`:''}</td><td class="p">${a.t1||''}</td><td>${a.t2||''}</td><td>${a.t3||''}</td><td>${a.ss}</td><td>${a.g}</td><td>${a.w}</td><td>${a.u}</td><td>${a.l}</td><td class="p">${a.p}</td></tr>`).join('')}</table></div>
+ <h3 style="margin:14px 0 6px">Alle Saisons</h3><div class="card sc"><table><tr><th class="l">Saison</th><th class="l">Format</th><th>🥇</th><th>🥈</th><th>🥉</th></tr>${hist.map(h=>`<tr><td class="l">${esc(h.s.season)}</td><td class="l mu">${esc(fs(h.f))}</td>${h.s.done?`<td><b>${h.P.c?esc(h.P.c):'–'}</b></td><td>${h.P.s?esc(h.P.s):'–'}</td><td>${h.P.t?esc(h.P.t):'–'}</td>`:'<td colspan="3" class="mu">läuft noch</td>'}</tr>`).join('')}</table></div>`;
+}
+function vLock(){return `<div class="card"><b>🔒 Ergebnisse eintragen</b><div class="mu" style="margin:4px 0 8px">Dieser Bereich ist passwortgeschützt.</div><div class="row"><input type="password" id="pw" placeholder="Passwort" autocomplete="off"><button class="on" data-a="unlock">Entsperren</button></div>${bad?'<div style="color:var(--rd);margin-top:8px">Falsches Passwort.</div>':''}</div>`}
+function vSe(){
+ return `<div class="card"><b>Saisonname</b><div class="row" style="margin-top:6px"><input id="sn" value="${esc(S.season)}"><button data-a="sname">Speichern</button></div></div>
+ <div class="card"><b>Turniersystem (diese Saison)</b><div class="row" style="margin:8px 0"><select data-a="sys">${[['liga','Liga (Jeder gegen Jeden) + optional Playoffs'],['ko','Reines K.o.-System'],['gruppe','Gruppenphase + K.o.'],['ligako','Ligaphase + K.o. (Champions-League-Modus)']].map(([v,l])=>`<option value="${v}" ${(S.sys||'liga')==v?'selected':''}>${l}</option>`).join('')}</select></div>${sysCfg()}</div>
+ <div class="card"><b>Saisonstatus</b><div class="row" style="margin-top:6px"><label><input type="checkbox" data-a="sdone" ${S.done?'checked':''}> Saison abgeschlossen (zählt für Siegerehrung und Hall of Fame)</label></div></div>
+ <div class="card"><b>Tabellen-Wertung bei Gleichstand</b><ol class="mu" style="margin:6px 0 0 18px;padding:0"><li>Punkte</li><li>Direkter Vergleich</li><li>Sonneborn-Berger</li><li>Siege mit Schwarz</li><li>Entscheidungs-Match (Weiß 5 Min / Schwarz 4 Min, FIDE)</li></ol></div>
+ <div class="card"><b>Playoffs (diese Saison)</b><div class="row" style="margin:8px 0"><span>Qualifiziert</span><select data-a="poq">${[0,2,4,8].map(n=>`<option value="${n}" ${POe().q==n?'selected':''}>${n?n+' Spieler':'keine Playoffs'}</option>`).join('')}</select></div><div class="row"><label><input type="checkbox" data-a="pop3" ${POe().p3?'checked':''}> Spiel um Platz 3</label><span>Modus</span><select data-a="pomode"><option value="1" ${!POe().two?'selected':''}>Einzelspiel</option><option value="2" ${POe().two&&!POe().bo3?'selected':''}>Hin- &amp; Rückspiel</option><option value="3" ${POe().bo3?'selected':''}>Best-of-3 (2 Partien + Entscheidungsspiel)</option></select></div><div class="mu" style="margin-top:6px">4 = Halbfinale + Finale, 8 = zusätzlich Viertelfinale, 2 = nur Finale. Best-of-3: Match 1 mit ausgeloster Farbe (pro Duell im Reiter Playoffs einstellbar), Match 2 mit Farbwechsel, bei Gleichstand ein Entscheidungsspiel.</div><div class="row" style="margin-top:8px"><span>Setzung</span><select data-a="poseed"><option value="table" ${POe().seed!='draw'?'selected':''}>Nach Tabelle</option><option value="draw" ${POe().seed=='draw'?'selected':''}>Auslosung (z. B. Wheel of Fortune)</option></select></div>${POe().seed=='draw'?`<div class="mu" style="margin:6px 0">Ausgeloste Positionen eintragen (Position 1 trifft auf die letzte, 2 auf die vorletzte usw.):</div>${Array.from({length:(S.sys=='ko'?S.players.length:POe().q)||0},(_,i)=>`<div class="row" style="margin-bottom:4px"><span style="min-width:90px">Position ${i+1}</span><select data-a="podraw" data-i="${i}"><option value="">–</option>${S.players.map(p=>`<option ${(POe().draw||[])[i]==p.n?'selected':''}>${esc(p.n)}</option>`).join('')}</select></div>`).join('')}`:''}</div>
+ <div class="card"><b>Spielformat (diese Saison)</b><div class="mu" style="margin:4px 0 8px">Frei wählbar oder aus den Vorschlägen. Gilt nur für „${esc(S.season)}“.</div><div class="row"><span>Art</span><input list="dm" value="${esc(FM().mode)}" data-a="fm" style="width:120px"><span>Variante</span><input list="dv" value="${esc(FM().variant)}" data-a="fv" style="width:150px"><span>Zeit</span><input value="${esc(FM().time)}" data-a="ft" placeholder="z. B. 15+10" style="width:100px"></div><datalist id="dm"><option value="Bullet"><option value="Blitz"><option value="Rapid"><option value="Klassisch"></datalist><datalist id="dv"><option value="Standard"><option value="Chess960"><option value="Crazyhouse"><option value="King of the Hill"><option value="Three-Check"><option value="Bughouse"></datalist></div>
+ <div class="card"><b>Punktesystem (diese Saison)</b><div class="mu" style="margin:4px 0 8px">Gilt nur für „${esc(S.season)}“. Andere Saisons behalten ihr eigenes System.</div><div class="row" style="margin-bottom:8px"><span>Sieg</span><input type="number" step="0.5" value="${PT().w}" data-a="pw" style="width:70px"><span>Remis</span><input type="number" step="0.5" value="${PT().d}" data-a="pd" style="width:70px"><span>Niederlage</span><input type="number" step="0.5" value="${PT().l}" data-a="pl" style="width:70px"></div><div class="row"><span class="mu">Vorlagen:</span><button data-a="ppre" data-v="3,1,0">3 / 1 / 0</button><button data-a="ppre" data-v="2,1,0">2 / 1 / 0</button><button data-a="ppre" data-v="1,0.5,0">1 / ½ / 0</button></div></div>
+ <div class="card"><b>Platz-Farben (Zonen)</b><div class="mu" style="margin:4px 0 8px">Gilt für diese Saison. „Bis“ = 99 bedeutet bis zum letzten Platz.</div>${S.zones.map((z,i)=>`<div class="row" style="margin-bottom:6px"><input type="color" value="${z.c}" data-a="zc" data-i="${i}" style="width:44px;padding:2px"><input value="${esc(z.l)}" data-a="zl" data-i="${i}" style="flex:1;min-width:110px"><span class="mu">Platz</span><input type="number" value="${z.a}" data-a="za" data-i="${i}" style="width:64px"><span class="mu">bis</span><input type="number" value="${z.b}" data-a="zb" data-i="${i}" style="width:64px"><button class="d" data-a="zdel" data-i="${i}">✕</button></div>`).join('')}<button data-a="zadd">+ Zone</button></div>
+ <div class="card"><b>Saison löschen</b><div class="mu" style="margin:4px 0 8px">Löscht „${esc(S.season)}“ mit allen Spielern, Spieltagen und Ergebnissen endgültig. Andere Saisons bleiben unverändert.</div>${ALL.seasons.length>1?'<button class="d" data-a="delse">Diese Saison löschen</button>':'<span class="mu">Die einzige Saison kann nicht gelöscht werden. Lege zuerst eine neue an.</span>'}</div>
+ <div class="card"><b>Neue Saison</b><div class="mu" style="margin:4px 0 8px">Legt eine neue Saison an. Die bisherige bleibt vollständig erhalten (Spieler, Elo, Ergebnisse, Tabelle) und ist oben über die Saison-Auswahl abrufbar.</div><button class="d" data-a="newse">Neue Saison starten</button></div>
+ <div class="card"><b>Sichern</b><div class="row" style="margin:6px 0"><button data-a="exp">Daten anzeigen (JSON)</button><button data-a="imp">Importieren</button><button class="d" data-a="seed">Auf Beispieldaten zurücksetzen</button></div><textarea id="js" rows="6" style="width:100%;display:none;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px"></textarea></div>`;
+}
+function render(){
+ $('#t').textContent='D-A-CH Schach Pro League – '+S.season;
+ $('#sb').textContent=[FM().mode,FM().variant&&FM().variant!='Standard'?FM().variant:'',FM().time].filter(Boolean).join(' · ')+' — Sieg '+PT().w+' · Remis je '+PT().d+' · Niederlage '+PT().l+' Punkte';
+ $('#ss').innerHTML=`<span class="mu">Saison</span><select data-a="ssel">${ALL.seasons.map((s,i)=>`<option value="${i}" ${i==ALL.cur?'selected':''}>${esc(s.season)}</option>`).join('')}</select>`;
+ $('#tabs').innerHTML=[['tab','Tabelle'],['res','Ergebnisse'],['wk','🔒 Ergebnisse eintragen'],['po','🏆 '+(S.sys&&S.sys!='liga'?'K.o.-Phase':'Playoffs')],['ehr','🏅 Siegerehrung'],['hof','🏛 Hall of Fame'],['sim','Rechner'],['pl','Spieler'],['se','Saison']].map(([k,l])=>`<button class="${tab==k?'on':''}" data-a="tab" data-k="${k}">${l}</button>`).join('');
+ $('#v').innerHTML={tab:()=>S.sys=='gruppe'?vTabG():vTab(),res:()=>vRes()+vSPread(),po:vPO,ehr:vEhr,hof:vHof,wk:()=>ok?vWeeks():vLock(),sim:vSim,pl:vPl,se:vSe}[tab]();
+}
+function act(e){
+ const t=e.target,a=t.dataset.a,i=+t.dataset.i;if(!a)return;
+ if(e.type=='change'&&t.tagName=='BUTTON')return;
+ if(e.type=='click'&&(t.tagName=='SELECT'||t.tagName=='INPUT'))return;
+ if(a=='tab')tab=t.dataset.k;
+ else if(a=='upto')upTo=t.value;
+ else if(a=='sw')sw=i;
+ else if(a=='sres'){const k=sw+':'+i+':'+t.dataset.f;if(t.value==S.weeks[sw][i][t.dataset.f])delete S.sim[k];else S.sim[k]=t.value}
+ else if(a=='simreset'){S.sim={};S.simp=[];S.simw=0;sw=Math.max(0,Math.min(sw,S.weeks.length-1))}
+ else if(a=='sxres')S.simp[i][t.dataset.f]=t.value;
+ else if(a=='sxtgl'){const x=S.simp[i];x.s=!x.s;if(x.s)x.r=''}
+ else if(a=='sxdel')S.simp.splice(i,1);
+ else if(a=='simaddpr'){const x=$('#spa').value,y=$('#spb').value;if(x==y)return alert('Zwei verschiedene Spieler wählen.');(S.simp=S.simp||[]).push({w:sw,a:x,b:y,h:'',r:'',s:$('#spm').value=='1'})}
+ else if(a=='simaddwk'){S.simw=(S.simw||0)+1;sw=NW(1)-1}
+ else if(a=='simdelwk'){const L=NW(1)-1;if(L<S.weeks.length)return;S.simp=(S.simp||[]).filter(x=>x.w!=L);S.simw--;sw=Math.min(sw,NW(1)-1)}
+ else if(a=='wk')wk=i;
+ else if(a=='addwk'){S.weeks.push([]);wk=S.weeks.length-1}
+ else if(a=='delwk'){if(!confirm('Spieltag '+(wk+1)+' löschen?'))return;pgnFix((wi,qi)=>wi==wk?null:[wi>wk?wi-1:wi,qi]);S.weeks.splice(wk,1);wk=Math.max(0,S.weeks.length-1)}
+ else if(a=='delpr'){pgnFix((wi,qi)=>wi==wk?(qi==i?null:[wi,qi>i?qi-1:qi]):[wi,qi]);S.weeks[wk].splice(i,1)}
+ else if(a=='addpr'){const x=$('#pa').value,y=$('#pb').value;if(x==y)return alert('Zwei verschiedene Spieler wählen.');S.weeks[wk].push({a:x,b:y,h:'',r:'',s:$('#pm').value=='1'})}
+ else if(a=='res'){S.weeks[wk][i][t.dataset.f]=t.value;save();render();return}
+ else if(a=='elo'){S.players[i].e=+t.value||0}
+ else if(a=='delpl'){const n=S.players[i].n;if(!confirm(n+' aus '+S.season+' entfernen? Seine Partien in dieser Saison werden ebenfalls entfernt. Andere Saisons bleiben unverändert.'))return;S.players.splice(i,1);pgnFix(()=>null);S.weeks=S.weeks.map(w=>w.filter(q=>q.a!=n&&q.b!=n))}
+ else if(a=='addpl'){const n=$('#nn').value.trim();if(!n||S.players.some(p=>p.n==n))return alert('Name leer oder schon vorhanden.');S.players.push({n,e:+$('#ne').value||0})}
+ else if(a=='zl')S.zones[i].l=t.value;
+ else if(a=='za')S.zones[i].a=+t.value||1;
+ else if(a=='zb')S.zones[i].b=+t.value||99;
+ else if(a=='zc')S.zones[i].c=t.value;
+ else if(a=='zdel')S.zones.splice(i,1);
+ else if(a=='zadd')S.zones.push({a:1,b:1,c:'#3b82f6',l:'Neue Zone'});
+ else if(a=='tgl'){const q=S.weeks[wk][i];if(!q.s&&q.r&&!confirm('Das Ergebnis des Rückspiels wird gelöscht. Fortfahren?'))return;q.s=!q.s;if(q.s){q.r='';pgnFix((wi,qi,f)=>wi==wk&&qi==i&&f=='r'?null:[wi,qi])}S.sim={}}
+ else if(a=='pw'||a=='pd'||a=='pl'){S.pts={...PT(),[{pw:'w',pd:'d',pl:'l'}[a]]:+t.value||0}}
+ else if(a=='ppre'){const[v,d,l]=t.dataset.v.split(',').map(Number);S.pts={w:v,d:d,l:l}}
+ else if(a=='delse'){if(ALL.seasons.length<2)return;if(!confirm('Saison „'+S.season+'“ mit allen Spielern, Spieltagen und Ergebnissen endgültig löschen?'))return;ALL.seasons.splice(ALL.cur,1);ALL.cur=Math.max(0,ALL.cur-1);S=ALL.seasons[ALL.cur];wk=Math.max(0,S.weeks.length-1);sw=wk;upTo='all'}
+ else if(a=='unlock'){const p=($('#pw').value||'').trim().toLowerCase();if(p=='en passent'||p=='en passant'){ok=true;bad=false}else bad=true}
+ else if(a=='fm'||a=='fv'||a=='ft'){S.fmt={...FM(),[{fm:'mode',fv:'variant',ft:'time'}[a]]:t.value.trim()}}
+ else if(a=='pov'){const o=POe().ov=POe().ov||{},id=t.dataset.id,q=o[id]=o[id]||{};q[t.dataset.s]=t.value||null;if(!q.a&&!q.b)delete o[id];delete POe().m[id]}
+ else if(a=='povdel'){const id=t.dataset.id;if(POe().ov)delete POe().ov[id];delete POe().m[id]}
+ else if(a=='pgnadd'){const L=parsePGN($('#pgnt').value),lu=$('#pgnu').value.trim();PGNMSG=!L.length?['Keine gültige PGN gefunden (die Zeilen [White "…"] und [Black "…"] fehlen).']:L.map(x=>{if(L.length==1&&lu&&!x.u)x.u=lu;return t.dataset.m=='po'?pgnPO(x):pgnLeague(x)})}
+ else if(a=='pname'){const v=t.value.trim(),o=S.players[i].n;if(!v||v==o){render();return}if(S.players.some(p=>p.n===v)){alert('Dieser Name existiert in der Saison schon.');render();return}renameP(S,o,v)}
+ else if(a=='spadd'){const n=$('#spn').value,r=$('#spr').value;let w,pp;if(r=='x'){w=($('#spt').value||'').trim();pp=+$('#spp').value;if(!w||!pp)return alert('Bitte Grund und Strafpunkte angeben.')}else{w=SPR[+r][0];pp=SPR[+r][1]}(S.sp=S.sp||[]).push({n,w,p:pp,d:new Date().toLocaleDateString('de-DE')})}
+ else if(a=='spdel'){if(!confirm('Strafpunkte löschen?'))return;S.sp.splice(i,1)}
+ else if(a=='spd')S.spd=t.checked;
+ else if(a=='pomode'){const v=t.value;POe().two=v!='1';POe().bo3=v=='3'}
+ else if(a=='poseed')POe().seed=t.value;
+ else if(a=='podraw'){const d=POe().draw=POe().draw||[];d[i]=t.value||null}
+ else if(a=='pflip'){const m=POe().m;(m[t.dataset.id]=m[t.dataset.id]||{h:'',r:'',w:''}).f=t.checked}
+ else if(a=='sys'){S.sys=t.value;if(t.value=='ligako')ligaZones()}
+ else if(a=='gn')SC().groups=+t.value;
+ else if(a=='ga')SC().adv=+t.value;
+ else if(a=='gr'){S.grp=S.grp||{};if(t.value==='')delete S.grp[t.dataset.n];else S.grp[t.dataset.n]=+t.value}
+ else if(a=='gauto'){const g=SC().groups;S.grp={};[...S.players].sort((x,y)=>y.e-x.e).forEach((p,i)=>{const r=Math.floor(i/g),c=i%g;S.grp[p.n]=r%2?g-1-c:c})}
+ else if(a=='dir'){SC().direct=+t.value;ligaZones()}
+ else if(a=='zw'){SC().zw=+t.value;ligaZones()}
+ else if(a=='genrr'){if(!confirm('Alle Spieltage dieser Saison werden ersetzt. Fortfahren?'))return;let rounds=[];if((S.sys||'liga')=='gruppe'){const gs=Array.from({length:SC().groups},(_,i)=>rr(S.players.filter(p=>(S.grp||{})[p.n]===i).map(p=>p.n)));const mx=Math.max(0,...gs.map(x=>x.length));for(let r=0;r<mx;r++)rounds.push(gs.flatMap(x=>x[r]||[]))}else rounds=rr(S.players.map(p=>p.n));pgnFix(()=>null);S.weeks=rounds.map(ps=>ps.map(([x,y])=>({a:x,b:y,h:'',r:'',s:false})));S.sim={};S.simp=[];S.simw=0;wk=0;sw=0;rw=0}
+ else if(a=='poq'){const q=+t.value;POe().q=q;if(q&&S.zones[0]&&S.zones[0].l=='Playoffs'){S.zones[0].b=q;if(S.zones[1]&&S.zones[1].l=='Klassenerhalt')S.zones[1].a=q+1}}
+ else if(a=='sdone')S.done=t.checked;
+ else if(a=='pop3')POe().p3=t.checked;
+ else if(a=='potwo')POe().two=t.checked;
+ else if(a=='pres'){const m=POe().m;(m[t.dataset.id]=m[t.dataset.id]||{h:'',r:'',w:''})[t.dataset.f]=t.value}
+ else if(a=='dec'){S.dec=S.dec||{};if(t.value==='')delete S.dec[t.dataset.n];else S.dec[t.dataset.n]=+t.value}
+ else if(a=='rw')rw=i;
+ else if(a=='ssel'){rw=1e9;ALL.cur=+t.value;S=ALL.seasons[ALL.cur];wk=Math.max(0,S.weeks.length-1);sw=wk;upTo='all'}
+ else if(a=='sname')S.season=$('#sn').value||S.season;
+ else if(a=='newse'){const n=prompt('Name der neuen Saison:','Saison '+(ALL.seasons.length+1));if(!n)return;const keep=confirm('Spieler (mit Elo) aus '+S.season+' in die neue Saison übernehmen?\nOK = übernehmen, Abbrechen = leer starten');const ns={season:n,zones:JSON.parse(JSON.stringify(S.zones)),players:keep?S.players.map(p=>({...p})):[],weeks:[],sim:{},pts:{...PT()},fmt:{...FM()},po:S.po?{q:S.po.q,p3:S.po.p3,two:S.po.two,m:{}}:undefined};ALL.seasons.push(ns);ALL.cur=ALL.seasons.length-1;S=ns;wk=0;sw=0;upTo='all'}
+ else if(a=='exp'){const j=$('#js');j.style.display='block';j.value=JSON.stringify(ALL);return}
+ else if(a=='imp'){const j=$('#js');j.style.display='block';if(!j.value)return;try{const d=JSON.parse(j.value);if(d.seasons){ALL=d}else if(d.players){ALL.seasons[ALL.cur]=d}else throw 0;ALL.seasons.forEach(s=>{if(!s.zones)s.zones=seed().zones;if(!s.sim)s.sim={}});if(!ALL.seasons[ALL.cur])ALL.cur=0;S=ALL.seasons[ALL.cur];wk=0;sw=0}catch(x){return alert('Ungültiges JSON')}}
+ else if(a=='seed'){if(!confirm('ALLE Saisons auf Beispieldaten zurücksetzen?'))return;ALL={cur:0,seasons:[seed()]};S=ALL.seasons[0];wk=S.weeks.length-1;sw=wk}
+ if(['addwk','delpr','delwk','delpl','newse','seed','imp'].includes(a)||!S.sim){S.sim={};S.simp=[];S.simw=0}
+ save();if(a=='elo')return;render();
+}
+document.addEventListener('click',act);document.addEventListener('change',act);
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='pw')act({type:'click',target:{dataset:{a:'unlock'},tagName:'BUTTON'}})});
+render();
+</script></body></html>
