@@ -60,7 +60,7 @@ if(!ALL.testAdded){ALL.testAdded=true;ALL.seasons.unshift(testSeason());ALL.cur+
 if(!ALL.blitzAdded){ALL.blitzAdded=true;ALL.seasons.push(blitzSeason())}
 if(!ALL.cn){ALL.cn=true;ALL.seasons.forEach(s=>Object.entries(CN).forEach(([o,n])=>{if(s.players.some(p=>p.n===o)&&!s.players.some(p=>p.n===n))renameP(s,o,n)}))}
 if(!ALL.seasons[ALL.cur])ALL.cur=0;S=ALL.seasons[ALL.cur];
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ALL))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ALL))}catch(e){}push()};
 let PGNMSG=[],ok=false,bad=false,rw=Math.max(0,S.weeks.length-1);
 let tab='tab',wk=Math.max(0,S.weeks.length-1),sw=wk,upTo='all';
 const $=s=>document.querySelector(s);
@@ -306,7 +306,7 @@ function act(e){
  else if(a=='pw'||a=='pd'||a=='pl'){S.pts={...PT(),[{pw:'w',pd:'d',pl:'l'}[a]]:+t.value||0}}
  else if(a=='ppre'){const[v,d,l]=t.dataset.v.split(',').map(Number);S.pts={w:v,d:d,l:l}}
  else if(a=='delse'){if(ALL.seasons.length<2)return;if(!confirm('Saison „'+S.season+'“ mit allen Spielern, Spieltagen und Ergebnissen endgültig löschen?'))return;ALL.seasons.splice(ALL.cur,1);ALL.cur=Math.max(0,ALL.cur-1);S=ALL.seasons[ALL.cur];wk=Math.max(0,S.weeks.length-1);sw=wk;upTo='all'}
- else if(a=='unlock'){const p=($('#pw').value||'').trim().toLowerCase();if(p=='en passent'||p=='en passant'){ok=true;bad=false}else bad=true}
+ else if(a=='unlock'){login($('#pw').value||'');return}
  else if(a=='fm'||a=='fv'||a=='ft'){S.fmt={...FM(),[{fm:'mode',fv:'variant',ft:'time'}[a]]:t.value.trim()}}
  else if(a=='pov'){const o=POe().ov=POe().ov||{},id=t.dataset.id,q=o[id]=o[id]||{};q[t.dataset.s]=t.value||null;if(!q.a&&!q.b)delete o[id];delete POe().m[id]}
  else if(a=='povdel'){const id=t.dataset.id;if(POe().ov)delete POe().ov[id];delete POe().m[id]}
@@ -346,4 +346,37 @@ function act(e){
 document.addEventListener('click',act);document.addEventListener('change',act);
 document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='pw')act({type:'click',target:{dataset:{a:'unlock'},tagName:'BUTTON'}})});
 render();
+// ===== Online-Datenbank (Supabase): hier deine zwei Werte eintragen =====
+const SB_URL='https://vuwkmtmulwodrnifxwuj.supabase.co';
+const SB_KEY='sb_publishable_vJYY0S0NxlHJZE3Qrp4rtw_FMF2HEBV';
+const SB_MAIL='liga@example.com';
+let token=null,ver=null,last='',queue=Promise.resolve();
+const snap=()=>JSON.stringify({...ALL,cur:0,seasons:ALL.seasons.map(x=>({...x,sim:{},simp:[],simw:0}))});
+async function sb(path,opt={}){
+ const r=await fetch(SB_URL+path,{...opt,cache:'no-store',headers:{apikey:SB_KEY,'Content-Type':'application/json',Prefer:'return=representation',...(token?{Authorization:'Bearer '+token}:{})}});
+ if(!r.ok)throw new Error(r.status);
+ return r.json();
+}
+async function pull(){
+ const[row]=await sb('/rest/v1/liga?id=eq.1&select=data,v');
+ ver=row.v;
+ if(row.data){const cur=ALL.cur;ALL=row.data;ALL.cur=ALL.seasons[cur]?cur:0;S=ALL.seasons[ALL.cur];wk=sw=rw=Math.max(0,S.weeks.length-1);last=snap();try{localStorage.setItem(KEY,JSON.stringify(ALL))}catch(e){}}
+ render();
+}
+function push(){
+ if(!token)return;
+ queue=queue.then(async()=>{
+  const now=snap();if(now===last)return;
+  const rows=await sb('/rest/v1/liga?id=eq.1&v=eq.'+ver,{method:'PATCH',body:JSON.stringify({data:JSON.parse(now),v:ver+1})});
+  if(!rows.length){alert('Nicht gespeichert: Jemand anderes hat inzwischen etwas geändert. Der neue Stand wird geladen, bitte trage deine Änderung erneut ein.');await pull();return}
+  ver++;last=now;
+ }).catch(()=>alert('Online-Speichern fehlgeschlagen. Lade die Seite neu und melde dich erneut an.'));
+}
+async function login(pw){
+ try{
+  token=(await sb('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:SB_MAIL,password:pw})})).access_token;
+ }catch(e){token=null;ok=false;bad=true;render();return}
+ try{await pull();ok=true;bad=false;push();render()}catch(e){token=null;alert('Datenbank nicht erreichbar.')}
+}
+pull().catch(()=>{});
 </script></body></html>
