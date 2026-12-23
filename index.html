@@ -44,6 +44,74 @@ const CN={aniquilaci:'Chymera473',Lucas:'SfLucas530',L3o:'LeoSh4rk',Friederike:'
 function renameP(s,o,n){const f=x=>x===o?n:x;s.players.forEach(p=>{if(p.n===o)p.n=n});s.weeks.forEach(w=>w.forEach(q=>{q.a=f(q.a);q.b=f(q.b)}));(s.simp||[]).forEach(q=>{q.a=f(q.a);q.b=f(q.b)});
  const po=s.po;if(po){if(po.ov)Object.values(po.ov).forEach(q=>{q.a=f(q.a);q.b=f(q.b)});if(po.draw)po.draw=po.draw.map(f)}
  (s.sp||[]).forEach(e=>{e.n=f(e.n)});['dec','grp'].forEach(k=>{if(s[k]&&o in s[k]){s[k][n]=s[k][o];delete s[k][o]}})}
+function renameAll(o,n){if(ALL.seasons.some(s=>s.players.some(p=>p.n===n))){alert('Diesen Namen gibt es schon.');return false}
+ if(!confirm(o+' in allen Saisons in '+n+' umbenennen?'))return false;
+ ALL.seasons.forEach(s=>renameP(s,o,n));const nk=nickOf(o);if(nk)(ALL.nick=ALL.nick||{})[n]=nk;const al=ALL.alias=ALL.alias||{};al[n]=[...(al[o]||[]),o].filter(x=>x!==n);delete al[o];return true}
+const formerly=n=>{const a=(ALL.alias||{})[n];return a&&a.length?`<div class="mu">früher: ${a.map(x=>`<span class="raw">${esc(x)}</span>`).join(', ')}</div>`:''};
+// ===== Spitznamen: intern bleibt der chess.com-Name, angezeigt wird der Spitzname =====
+const NICK={Emil:'Emil',SfLucas530:'Lucas',Chymera473:'Aniquilaci',youssef_e45:'Youssef',youssef45exe:'Youssef',Sturmiii13:'Friederike',Dark_p72:'Dark_p72',cxro_22:'Cxro_22',johnny2546:'Hassan',said2455:'Said',meyergo:'Joni_Big28',LeoSh4rK:'Leo',Seelenbrenner:'Seelenbrenner',knochibert:'Knochibert',DaVinci123456789:'Eden',BodyaKuzmich:'m0nkeyy_',m0nkey_y:'m0nkeyy_',Linussuppen2:'Linus',Linussupppen2:'Linus',Werlo12:'Werlo',paGunter_Emil:'Emil'};
+function nickMap(){const m={};Object.entries({...NICK,...ALL.nick}).forEach(([k,v])=>m[k.toLowerCase()]=v);return m}
+const nickOf=n=>nickMap()[n.toLowerCase()]||'';
+function showNicks(){const m=nickMap(),w=document.createTreeWalker(document.body,4),names=new Set(ALL.seasons.flatMap(x=>x.players.map(p=>p.n)));let t;
+ while(t=w.nextNode()){const p=t.parentElement;if(!p||p.closest('script,style,textarea,.raw'))continue;
+  const who=(t.nodeValue.match(/[A-Za-z0-9_]+/g)||[]).filter(k=>names.has(k));if(who.length===1&&!p.closest('option,button,select,a,[data-a],#stcard')){p.dataset.st=who[0];p.style.cursor='pointer'}
+  const x=t.nodeValue.replace(/[A-Za-z0-9_]+/g,k=>m[k.toLowerCase()]||k);if(x===t.nodeValue)continue;
+  if(p.tagName==='OPTION'&&!p.hasAttribute('value'))p.value=p.value;t.nodeValue=x}}
+// ===== Spielerstatistik =====
+let stat='',stat2='';
+function compare(a,b){const q=l=>l.length?Math.round(l.reduce((v,x)=>v+(x.r==='s'?1:x.r==='u'?.5:0),0)/l.length*100)+' %':'–',run=l=>{let m=0,k=0;l.forEach(x=>{k=x.r==='s'?k+1:0;m=Math.max(m,k)});return m},n=(l,r)=>l.filter(x=>x.r===r).length;
+ const A=stats(a),B=stats(b),D=A.all.filter(x=>x.o===b),col=d=>[d.all.length,n(d.all,'s')+' / '+n(d.all,'u')+' / '+n(d.all,'n'),q(d.all),q(d.all.filter(x=>x.white)),q(d.all.filter(x=>!x.white)),run(d.all),d.se.length,d.pod.join(' / ')],l=col(A),r=col(B);
+ return `<div class="card sc"><table><tr><th>${esc(a)}</th><th></th><th>${esc(b)}</th></tr>${['Partien','S / U / N','Punktequote','Quote Weiß','Quote Schwarz','Längste Siegesserie','Saisons','🥇 / 🥈 / 🥉'].map((t,i)=>`<tr><td>${l[i]}</td><td class="mu">${t}</td><td>${r[i]}</td></tr>`).join('')}<tr><td><b>${n(D,'s')}</b></td><td class="mu">Direktduell Siege (${n(D,'u')} Remis)</td><td><b>${n(D,'n')}</b></td></tr></table></div>`}
+function stats(n){const all=[],se=[],pod=[0,0,0];
+ ALL.seasons.forEach(x=>{if(!x.players.some(p=>p.n===n))return;withS(x,()=>{const before=all.length;
+  for(let wi=0;wi<NW();wi++)PS(wi).forEach(p=>{const add=(w,b,r)=>{if(!r||(w!==n&&b!==n))return;const white=w===n;all.push({o:white?b:w,white,r:r==='d'?'u':(r==='w')===white?'s':'n'})};add(p.q.a,p.q.b,p.h);if(!p.s)add(p.q.b,p.q.a,p.r)});
+  const tab=calc(NW()),i=tab.findIndex(t=>t.n===n),g=all.slice(before);
+  if(x.done&&!(x.lv>1)){const P=podium(x);[P.c,P.s,P.t].forEach((v,k)=>{if(v===n)pod[k]++})}
+  se.push({name:x.season,place:i+1,of:tab.length,pts:tab[i]?tab[i].p:0,g,done:x.done})})});
+ return{all,se,pod}}
+function statCard(){const names=[...new Set(ALL.seasons.flatMap(x=>x.players.map(p=>p.n)))].sort((a,b)=>(nickOf(a)||a).localeCompare(nickOf(b)||b));
+ let h=`<div class="card" id="stcard"><b>📊 Spielerstatistik</b> <select id="stsel"><option value="">Spieler wählen …</option>${names.map(n=>`<option value="${esc(n)}" ${n===stat?'selected':''}>${esc(n)}</option>`).join('')}</select> <span>vergleichen mit</span> <select id="stsel2"><option value="">–</option>${names.filter(n=>n!==stat).map(n=>`<option value="${esc(n)}" ${n===stat2?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`;
+ if(!names.includes(stat))return h;
+ if(stat2!==stat&&names.includes(stat2))h+=compare(stat,stat2);
+ const{all,se,pod}=stats(stat),c=(l,r)=>l.filter(x=>x.r===r).length,bil=l=>`${c(l,'s')} S · ${c(l,'u')} U · ${c(l,'n')} N`,quote=l=>l.length?Math.round((c(l,'s')+c(l,'u')/2)/l.length*100)+' %':'–';
+ const longest=ok=>{let m=0,k=0;all.forEach(x=>{k=ok(x.r)?k+1:0;m=Math.max(m,k)});return m};
+ let cur=0;const last=all.length?all[all.length-1].r:'';for(let i=all.length-1;i>=0&&all[i].r===last;i--)cur++;
+ const opp={};all.forEach(x=>(opp[x.o]=opp[x.o]||[]).push(x));const O=Object.entries(opp).sort((a,b)=>b[1].length-a[1].length);
+ const diff=l=>c(l,'s')-c(l,'n'),best=[...O].sort((a,b)=>diff(b[1])-diff(a[1]))[0],worst=[...O].sort((a,b)=>diff(a[1])-diff(b[1]))[0];
+ const row=(a,b)=>`<tr><td class="l">${a}</td><td class="l">${b}</td></tr>`,W={s:'Sieg(e)',u:'Remis',n:'Niederlage(n)'};
+ h+=`<div class="card sc"><b>${esc(stat)}</b>${formerly(stat)}<table>${row('Partien',all.length)}${row('Bilanz',bil(all))}${row('Punktequote',quote(all))}
+ ${row('Mit Weiß',bil(all.filter(x=>x.white))+' ('+quote(all.filter(x=>x.white))+')')}${row('Mit Schwarz',bil(all.filter(x=>!x.white))+' ('+quote(all.filter(x=>!x.white))+')')}
+ ${row('Aktuelle Serie',cur?cur+' '+W[last]:'–')}${row('Längste Siegesserie',longest(r=>r==='s'))}${row('Längste Serie ohne Niederlage',longest(r=>r!=='n'))}${row('Längste Niederlagenserie',longest(r=>r==='n'))}
+ ${row('Form (letzte 5)',all.slice(-5).map(x=>({s:'🟢',u:'⚪',n:'🔴'})[x.r]).join('')||'–')}${row('Gespielte Saisons',se.length)}${row('🥇 / 🥈 / 🥉',pod.join(' / '))}
+ ${best&&diff(best[1])>0?row('Lieblingsgegner',esc(best[0])):''}${worst&&diff(worst[1])<0?row('Angstgegner',esc(worst[0])):''}</table></div>
+ <div class="card sc"><b>Saisons</b><table><tr><th class="l">Saison</th><th>Platz</th><th>Punkte</th><th>Bilanz</th></tr>${se.map(x=>`<tr><td class="l">${esc(x.name)}${x.done?'':' (läuft)'}</td><td>${x.g.length?x.place+'/'+x.of:'–'}</td><td>${x.pts}</td><td>${bil(x.g)}</td></tr>`).join('')}</table></div>
+ <div class="card sc"><b>Direktvergleich</b><table><tr><th class="l">Gegner</th><th>Partien</th><th>Bilanz</th></tr>${O.map(([o,l])=>`<tr><td class="l">${esc(o)}</td><td>${l.length}</td><td>${bil(l)}</td></tr>`).join('')}</table><div class="mu">Ohne Playoff-Partien.</div></div>`;
+ return h}
+document.addEventListener('change',e=>{if(e.target.id==='stsel'){stat=e.target.value;render()}if(e.target.id==='stsel2'){stat2=e.target.value;render()}});
+// Klick auf einen Spielernamen öffnet seine Statistik
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-st]');if(!el||e.target.closest('[data-a],input,select,button,a'))return;stat=el.dataset.st;stat2='';tab='pl';render();const c=$('#stcard');if(c)c.scrollIntoView()});
+// ===== Mehrere PGN-Dateien auf einmal =====
+function importPGN(text){
+ const L=parsePGN(text).sort((a,b)=>!!b.u-!!a.u),rep={neu:0,da:0,fehlt:[],anders:[]},tag=(g,k)=>(g.match(new RegExp('\\['+k+' "([^"]*)"'))||[])[1]||'';
+ L.forEach(x=>{const ev=tag(x.g,'Event'),re=/test/i.test(ev)?/test/i:/blitz/i.test(ev)?/blitz/i:new RegExp('^(saison|season) *0*'+(+(ev.match(/\d+/)||[0])[0])+'\\b','i');
+  const se=ALL.seasons.find(y=>y.season===ev)||ALL.seasons.find(y=>re.test(y.season)),name=x.w+' – '+x.b+' ('+ev+', Runde '+(tag(x.g,'Round')||'?')+')';
+  if(!se||!x.res){rep.fehlt.push(name);return}
+  withS(se,()=>{const low=n=>n.toLowerCase().replace(/_/g,''),is=(n,p)=>low(n)===low(p)||(!!nickOf(n)&&nickOf(n)===nickOf(p))||(ALL.alias&&(ALL.alias[n]||[]).some(o=>low(o)===low(p))),wk0=(parseInt(tag(x.g,'Round'))||0)-1,c=[];
+   se.weeks.forEach((w,wi)=>w.forEach((q,qi)=>{if(is(q.a,x.w)&&is(q.b,x.b))c.push({q,wi,qi,f:'h'});if(is(q.b,x.w)&&is(q.a,x.b)){if(!q.s)c.push({q,wi,qi,f:'r'});else if(!q.h)c.push({q,wi,qi,f:'h',swap:true})}}));
+   const P=se.pgn=se.pgn||{},key=t=>'l:'+t.wi+':'+t.qi+':'+t.f,moves=g=>tag(g,'Link')||[tag(g,'White'),tag(g,'Black'),tag(g,'Round'),tag(g,'Date'),g.split('\n').filter(l=>l[0]!=='[').join('').replace(/\{[^}]*\}|\d+\.+|\s/g,'')].join('|');
+   if(Object.values(P).some(v=>moves(v.g)===moves(x.g))){rep.da++;return}
+   const rank=t=>t.q[t.f]===x.res?0:!t.q[t.f]?1:2;
+   const free=c.filter(t=>!P[key(t)]).sort((u,v)=>rank(u)-rank(v)||Math.abs(u.wi-wk0)-Math.abs(v.wi-wk0)),t=free[0];
+   if(!t){const A=se.players.find(p=>is(p.n,x.w)),B=se.players.find(p=>is(p.n,x.b));if(!A||!B){rep.fehlt.push(name);return}
+    const wi=wk0>=0?wk0:Math.max(0,se.weeks.length-1);while(se.weeks.length<=wi)se.weeks.push([]);
+    se.weeks[wi].push({a:A.n,b:B.n,h:x.res,r:'',s:true});P[key({wi,qi:se.weeks[wi].length-1,f:'h'})]={u:x.u,g:x.g};rep.extra=(rep.extra||0)+1;return}
+   if(t.swap){[t.q.a,t.q.b]=[t.q.b,t.q.a]}
+   if(t.q[t.f]&&t.q[t.f]!==x.res){rep.anders.push(name);return}
+   t.q[t.f]=x.res;P[key(t)]={u:x.u,g:x.g};rep.neu++})});
+ return rep}
+document.addEventListener('change',async e=>{if(e.target.id!=='pgnf'||!ok)return;
+ const r=importPGN((await Promise.all([...e.target.files].map(f=>f.text()))).join('\n\n'));save();render();
+ alert(r.neu+' Partien zugeordnet, '+(r.extra||0)+' neu angelegt, '+r.da+' waren schon da.'+(r.anders.length?'\n\nAnderes Ergebnis eingetragen (nicht geändert):\n'+r.anders.slice(0,10).join('\n'):'')+(r.fehlt.length?'\n\nNicht zugeordnet, z. B. ohne Ergebnis ('+r.fehlt.length+'):\n'+r.fehlt.slice(0,10).join('\n'):''))});
 function blitzSeason(){const W="aniquilaci|Cxro_22|wb;aniquilaci|Dark_p72|wb;aniquilaci|Lucas|wb;Cxro_22|Dark_p72|wb;Cxro_22|Lucas|wb;Dark_p72|Lucas|dd";
 return{season:'Blitz-Turnier',done:true,zones:[{a:1,b:1,c:'#f5b301',l:'Sieger'}],players:[["aniquilaci",0],["Cxro_22",0],["Dark_p72",0],["Lucas",0]].map(([n,e])=>({n,e})),weeks:[W.split(';').map(s=>{const[a,b,r]=s.split('|');return{a,b,h:r[0],r:r[1],s:false}})],sim:{},pts:{w:1,d:0.5,l:0},fmt:{mode:'Blitz',variant:'Standard',time:'5+3'},po:{q:0,p3:false,two:false,m:{}},dec:{Dark_p72:1,Lucas:2}}}
 function testSeason(){const T=[["aniquilaci",2208],["Cxro_22",1236],["Friederike",1330],["knochibert",1305],["m0nkeyy",1059],["Lucas",777],["werlo123",1646],["Linus",647],["Emil",0]];
@@ -113,9 +181,10 @@ function vWeeks(){
  ${S.weeks.length?`<div class="card"><b>Neue Paarung</b><div class="row" style="margin-top:6px"><select id="pa">${ps}</select><span>vs</span><select id="pb">${ps}</select><select id="pm"><option value="2">Hin- &amp; Rückspiel</option><option value="1">Nur ein Spiel</option></select><button data-a="addpr">Hinzufügen</button></div>
  <div class="mu" style="margin-top:6px">Spielfrei: ${free.length?free.map(p=>esc(p.n)).join(', '):'–'}</div></div>`:''}`+vPgn('lg')+vSP()+vDec();
 }
+function vPlHint(){return `<div class="card"><b>Spitznamen</b>${S.players.map(p=>`<div class="row" style="margin-top:6px"><span class="raw" style="min-width:150px">${esc(p.n)}</span><input data-a="nick" data-n="${esc(p.n)}" value="${esc(nickOf(p.n))}" placeholder="Spitzname"></div>`).join('')}</div>`+`<div class="card mu">Neuer chess.com-Name? Einfach im Namensfeld überschreiben. Er gilt dann in allen Saisons.</div>`+S.players.filter(p=>formerly(p.n)).map(p=>`<div class="card">${esc(p.n)}${formerly(p.n)}</div>`).join('')}
 function vPl(){
  return `<div class="card sc"><table><tr><th class="l">Name (Chess.com)</th><th>Elo (Chess.com)</th><th></th></tr>
- ${S.players.map((p,i)=>`<tr><td class="l"><input value="${esc(p.n)}" data-a="pname" data-i="${i}" style="width:100%;min-width:150px"></td><td><input type="number" value="${p.e}" data-a="elo" data-i="${i}"></td><td><button class="d" data-a="delpl" data-i="${i}">✕</button></td></tr>`).join('')}</table></div>
+ ${S.players.map((p,i)=>`<tr><td class="l"><input value="${esc(p.n)}" data-a="pname" data-i="${i}" title="Neuer chess.com-Name" style="width:100%;min-width:150px"></td><td><input type="number" value="${p.e}" data-a="elo" data-i="${i}"></td><td><button class="d" data-a="delpl" data-i="${i}">✕</button></td></tr>`).join('')}</table></div>
  <div class="card"><b>Spieler hinzufügen</b><div class="row" style="margin-top:6px"><input id="nn" placeholder="Chess.com-Name"><input id="ne" type="number" placeholder="Elo"><button data-a="addpl">Hinzufügen</button></div></div>`;
 }
 function vSim(){
@@ -270,7 +339,7 @@ function render(){
  $('#sb').textContent=[FM().mode,FM().variant&&FM().variant!='Standard'?FM().variant:'',FM().time].filter(Boolean).join(' · ')+' — Sieg '+PT().w+' · Remis je '+PT().d+' · Niederlage '+PT().l+' Punkte';
  $('#ss').innerHTML=`<span class="mu">Saison</span><select data-a="ssel">${ALL.seasons.map((s,i)=>`<option value="${i}" ${i==ALL.cur?'selected':''}>${esc(s.season)}</option>`).join('')}</select>`;
  $('#tabs').innerHTML=[['tab','Tabelle'],['res','Ergebnisse'],['wk','🔒 Ergebnisse eintragen'],['po','🏆 '+(S.sys&&S.sys!='liga'?'K.o.-Phase':'Playoffs')],['ehr','🏅 Siegerehrung'],['hof','🏛 Hall of Fame'],['sim','Rechner'],['pl','Spieler'],['se','Saison']].filter(([k])=>k!='po'||(S.sys&&S.sys!='liga')||POe().q).map(([k,l])=>`<button class="${tab==k?'on':''}" data-a="tab" data-k="${k}">${l}</button>`).join('');
- $('#v').innerHTML={tab:()=>S.sys=='gruppe'?vTabG():vTab(),res:()=>vRes()+vSPread(),po:vPO,ehr:vEhr,hof:vHof,wk:()=>ok?vWeeks():vLock(),sim:vSim,pl:()=>ok?vPl():`<div class="card sc"><table><tr><th class="l">Spieler</th><th>Elo</th></tr>${S.players.map(p=>`<tr><td class="l">${esc(p.n)}</td><td>${p.e}</td></tr>`).join('')}</table></div>`,se:()=>ok?vSe():vLock()}[tab]();
+ $('#v').innerHTML={tab:()=>S.sys=='gruppe'?vTabG():vTab(),res:()=>vRes()+vSPread(),po:vPO,ehr:vEhr,hof:vHof,wk:()=>ok?vWeeks():vLock(),sim:vSim,pl:()=>statCard()+(ok?vPlHint()+vPl():`<div class="card sc"><table><tr><th class="l">Spieler</th><th>Elo</th></tr>${S.players.map(p=>`<tr><td class="l">${esc(p.n)}<div class="mu raw">chess.com: ${esc(p.n)}</div>${formerly(p.n)}</td><td>${p.e}</td></tr>`).join('')}</table></div>`),se:()=>ok?vSe():vLock()}[tab]();
 }
 function act(e){
  const t=e.target,a=t.dataset.a,i=+t.dataset.i;if(!a)return;
@@ -312,7 +381,8 @@ function act(e){
  else if(a=='pov'){const o=POe().ov=POe().ov||{},id=t.dataset.id,q=o[id]=o[id]||{};q[t.dataset.s]=t.value||null;if(!q.a&&!q.b)delete o[id];delete POe().m[id]}
  else if(a=='povdel'){const id=t.dataset.id;if(POe().ov)delete POe().ov[id];delete POe().m[id]}
  else if(a=='pgnadd'){const L=parsePGN($('#pgnt').value),lu=$('#pgnu').value.trim();PGNMSG=!L.length?['Keine gültige PGN gefunden (die Zeilen [White "…"] und [Black "…"] fehlen).']:L.map(x=>{if(L.length==1&&lu&&!x.u)x.u=lu;return t.dataset.m=='po'?pgnPO(x):pgnLeague(x)})}
- else if(a=='pname'){const v=t.value.trim(),o=S.players[i].n;if(!v||v==o){render();return}if(S.players.some(p=>p.n===v)){alert('Dieser Name existiert in der Saison schon.');render();return}renameP(S,o,v)}
+ else if(a=='nick'){(ALL.nick=ALL.nick||{})[t.dataset.n]=t.value.trim()}
+ else if(a=='pname'){const v=t.value.trim(),o=S.players[i].n;if(!v||v==o){render();return}if(!renameAll(o,v)){render();return}}
  else if(a=='spadd'){const n=$('#spn').value,r=$('#spr').value;let w,pp;if(r=='x'){w=($('#spt').value||'').trim();pp=+$('#spp').value;if(!w||!pp)return alert('Bitte Grund und Strafpunkte angeben.')}else{w=SPR[+r][0];pp=SPR[+r][1]}(S.sp=S.sp||[]).push({n,w,p:pp,d:new Date().toLocaleDateString('de-DE')})}
  else if(a=='spdel'){if(!confirm('Strafpunkte löschen?'))return;S.sp.splice(i,1)}
  else if(a=='spd')S.spd=t.checked;
@@ -369,7 +439,7 @@ function nextSeason(){const f=family(),x=f[0].up||0,ev=$('#nxn').value.trim();
  const down=g.map((l,i)=>i<g.length-1?l.splice(l.length-x,x):[]),up=g.map((l,i)=>i>0?l.splice(0,x):[]);
  addSeasons(ev,g.map((l,i)=>[...(down[i-1]||[]),...l,...(up[i+1]||[])]),POe().q,x);return true}
 function newCard(){const o=(v,t,c)=>`<option value="${v}" ${v==c?'selected':''}>${t}</option>`,f=family();
- return `<div class="card" id="newcard"><b>➕ Neue Saison anlegen</b><div class="row" style="margin:8px 0"><input id="nsn" placeholder="Name, z. B. Saison 2"></div>
+ return `<div class="card"><b>📂 PGN-Dateien importieren</b> <input type="file" id="pgnf" accept=".pgn" multiple><div class="mu">Mehrere Dateien möglich. Vorhandene Ergebnisse werden nicht überschrieben.</div></div><div class="card" id="newcard"><b>➕ Neue Saison anlegen</b><div class="row" style="margin:8px 0"><input id="nsn" placeholder="Name, z. B. Saison 2"></div>
  <div class="row"><span>Ligen</span><select id="nsl">${o(1,'nur eine',1)}${o(2,'1. und 2. Liga',1)}${o(3,'1. bis 3. Liga',1)}</select><span>Playoffs</span><select id="nsp">${o(0,'ohne',4)}${o(2,'Top 2',4)}${o(4,'Top 4',4)}${o(8,'Top 8',4)}</select></div>
  <div class="row" style="margin:8px 0"><span>Auf-/Absteiger</span><select id="nsx">${[0,1,2,3].map(v=>o(v,v,2)).join('')}</select><label><input type="checkbox" id="nsk" checked> Spieler übernehmen (nach Elo verteilt)</label></div>
  <button data-a="mkse">Saison anlegen</button><div class="mu">Danach Spieler prüfen und unter „Saison“ den Spielplan erzeugen (je Liga).</div></div>`
@@ -396,8 +466,8 @@ async function sb(path,opt={},retry=true){
 }
 async function renew(){keep(await sb('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:refresh})}))}
 async function pull(force=true){
+ if(!force){const[h]=await sb('/rest/v1/liga?id=eq.1&select=v');if(h.v===ver)return}
  const[row]=await sb('/rest/v1/liga?id=eq.1&select=data,v');
- if(!force&&row.v===ver)return;
  ver=row.v;
  if(row.data){const cur=ALL.cur,sims=ALL.seasons.map(x=>[x.season,x.sim,x.simp,x.simw]);ALL=row.data;ALL.cur=ALL.seasons[cur]?cur:0;last=snap();
   ALL.seasons.forEach(x=>{const m=sims.find(y=>y[0]===x.season);x.sim=m&&m[1]||{};x.simp=m&&m[2]||[];x.simw=m&&m[3]||0});
@@ -427,5 +497,6 @@ async function start(){
 function poll(){const a=document.activeElement;if(!token&&!document.hidden&&!(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)))pull(false).catch(()=>{})}
 setInterval(poll,60000);document.addEventListener('visibilitychange',poll);
 window.addEventListener('beforeunload',e=>{if(token&&snap()!==last){e.preventDefault();e.returnValue=''}});
-start();
+const renderOld=render;render=()=>{renderOld();showNicks()};
+render();start();
 </script></body></html>
