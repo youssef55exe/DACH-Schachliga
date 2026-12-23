@@ -65,7 +65,7 @@ function compare(a,b){const q=l=>l.length?Math.round(l.reduce((v,x)=>v+(x.r==='s
 function stats(n){const all=[],se=[],pod=[0,0,0];
  ALL.seasons.forEach(x=>{if(!x.players.some(p=>p.n===n))return;withS(x,()=>{const before=all.length,day=g=>((g||'').match(/\[(?:UTC)?Date "([\d.]+)"/)||[])[1];
   const END={'Test-Saison':'2026.09.27','Blitz-Turnier':'2026.11.01','Saison 1':'2026.12.20'},end=END[x.season]||Object.values(x.pgn||{}).map(v=>day(v.g)||'').sort().pop()||'9999';
-  for(let wi=0;wi<NW();wi++)PS(wi).forEach((p,qi)=>{const add=(w,b,r,f)=>{if(!r||(w!==n&&b!==n))return;const white=w===n,d=day(((x.pgn||{})['l:'+wi+':'+qi+':'+f]||{}).g)||end;all.push({d,o:white?b:w,white,r:r==='d'?'u':(r==='w')===white?'s':'n'})};add(p.q.a,p.q.b,p.h,'h');if(!p.s)add(p.q.b,p.q.a,p.r,'r')});
+  for(let wi=0;wi<NW();wi++)PS(wi).forEach((p,qi)=>{const add=(w,b,r,f)=>{if(!r||(w!==n&&b!==n))return;const white=w===n,d=day(((x.pgn||{})['l:'+wi+':'+qi+':'+f]||{}).g)||end;const pg=((x.pgn||{})['l:'+wi+':'+qi+':'+f]||{});all.push({d,h:how(pg.g),u:pg.u,v:(String(pg.g||'').match(/https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be|twitch\.tv)\/[^\s}"<]+/)||[])[0],o:white?b:w,white,r:r==='d'?'u':(r==='w')===white?'s':'n'})};add(p.q.a,p.q.b,p.h,'h');if(!p.s)add(p.q.b,p.q.a,p.r,'r')});
   const p=POe(),pl=koPlan();buildKO(pl.seeds,pl.slot,pl.pre,p.p3,pl.lb).forEach(r=>r[1].forEach(M=>{const m=p.m[M.id];if(!m||(M.a!==n&&M.b!==n)||!M.a||!M.b||M.a==='BYE'||M.b==='BYE')return;const o=M.a===n?M.b:M.a;
    const add=(res,aWhite)=>{if(!res)return;const white=(M.a===n)===aWhite;all.push({d:end,o,white,r:res==='d'?'u':(res==='w')===white?'s':'n',po:1})};add(m.h,!m.f);if(p.two)add(m.r,!!m.f);
    if(p.bo3&&(m.e==='a'||m.e==='b'))all.push({d:end,o,white:null,r:(m.e==='a')===(M.a===n)?'s':'n',po:1})}));
@@ -90,6 +90,8 @@ function statCard(){const names=[...new Set(ALL.seasons.flatMap(x=>x.players.map
  ${row('Aktuelle Serie',cur?cur+' '+W[last]:'–')}${row('Längste Siegesserie',longest(r=>r==='s'))}${row('Längste Serie ohne Niederlage',longest(r=>r!=='n'))}${row('Längste Niederlagenserie',longest(r=>r==='n'))}
  ${row('Form (letzte 5)',all.slice(-5).map(x=>({s:'🟢',u:'⚪',n:'🔴'})[x.r]).join('')||'–')}${row('Gespielte Saisons',se.length)}${row('🥇 / 🥈 / 🥉',pod.join(' / '))}
  ${fav?row('Lieblingsgegner',esc(fav)):best&&diff(best[1])>0?row('Lieblingsgegner',esc(best[0])):''}${worst&&diff(worst[1])<0?row('Angstgegner',esc(worst[0])):''}</table></div>
+ <div class="card sc"><b>Alle Partien</b><details><summary>${all.length} Partien anzeigen</summary><table><tr><th>Datum</th><th class="l">Gegner</th><th>Farbe</th><th>Ergebnis</th><th class="l">Ende durch</th></tr>${[...all].reverse().map(x=>`<tr><td>${de(x.d)}</td><td class="l">${esc(x.o)}</td><td>${x.white===true?'Weiß':x.white===false?'Schwarz':'–'}</td><td>${({s:'🟢 Sieg',u:'⚪ Remis',n:'🔴 Niederlage'})[x.r]}</td><td class="l">${x.h||'–'}${x.u?` · <a href="${esc(x.u)}" target="_blank" rel="noopener">ansehen</a>`:''}${x.v?` · <a href="${esc(x.v)}" target="_blank" rel="noopener">▶ Stream</a>`:''}</td></tr>`).join('')}</table></details></div>
+ <div class="card"><button onclick="history.back()">← Zurück</button></div>
  <div class="card sc"><b>Saisons</b><table><tr><th class="l">Saison</th><th>Platz</th><th>Punkte</th><th>Bilanz</th></tr>${se.map(x=>`<tr><td class="l">${esc(x.name)}${x.done?'':' (läuft)'}</td><td>${x.g.length?x.place+'/'+x.of:'–'}</td><td>${x.pts}</td><td>${bil(x.g)}</td></tr>`).join('')}</table></div>
  <div class="card sc"><b>Direktvergleich</b><table><tr><th class="l">Gegner</th><th>Partien</th><th>Bilanz</th></tr>${O.map(([o,l])=>`<tr><td class="l">${esc(o)}</td><td>${l.length}</td><td>${bil(l)}</td></tr>`).join('')}</table><div class="mu">Inklusive Playoff-Partien.</div></div>`;
  return h}
@@ -116,6 +118,38 @@ function importPGN(text){
 document.addEventListener('change',async e=>{if(e.target.id!=='pgnf'||!ok)return;
  const r=importPGN((await Promise.all([...e.target.files].map(f=>f.text()))).join('\n\n'));save();render();
  alert(r.neu+' Partien zugeordnet, '+(r.extra||0)+' neu angelegt, '+r.da+' waren schon da.'+(r.anders.length?'\n\nAnderes Ergebnis eingetragen (nicht geändert):\n'+r.anders.slice(0,10).join('\n'):'')+(r.fehlt.length?'\n\nNicht zugeordnet, z. B. ohne Ergebnis ('+r.fehlt.length+'):\n'+r.fehlt.slice(0,10).join('\n'):''))});
+// ===== Ergebnisart, Startübersicht, Sicherungen =====
+function how(g){const t=((g||'').match(/\[Termination "([^"]*)"/)||[])[1]||'';
+ const M=[[/forfeit/i,'kampflos'],[/checkmate/i,'Schachmatt'],[/resign/i,'Aufgabe'],[/insufficient/i,'zu wenig Material'],[/abandon/i,'Partie verlassen'],[/agreement/i,'Remis vereinbart'],[/repetition/i,'Zugwiederholung'],[/stalemate/i,'Patt'],[/50/,'50-Züge-Regel'],[/time/i,'Zeit']];
+ const m=M.find(x=>x[0].test(t));return m?m[1]:''}
+const de=d=>/^\d{4}/.test(d)&&d!=='9999'?d.split('.').reverse().join('.'):'–';
+function openGames(){const o=[];S.weeks.forEach((w,wi)=>w.forEach(q=>{if(!q.h)o.push({wi,w:q.a,b:q.b});if(!q.s&&!q.r)o.push({wi,w:q.b,b:q.a})}));return o}
+const due=wi=>(S.due||{})[wi]?' · bis '+new Date(S.due[wi]).toLocaleDateString('de-DE'):'';
+const openList=()=>openGames().map(x=>`<div>Spieltag ${x.wi+1}: ${esc(x.w)} (Weiß) – ${esc(x.b)}${due(x.wi)}</div>`).join('')||'<div class="mu">Keine offenen Partien.</div>';
+function vDue(){return `<div class="card"><details><summary><b>Offene Partien (${openGames().length})</b></summary>${openList()}</details><div class="row" style="margin-top:8px"><span>Frist für Spieltag ${wk+1}</span><input type="date" data-a="due" value="${(S.due||{})[wk]||''}"></div></div>`}
+function vStart(){const top=calc(NW()).filter(t=>t.g).slice(0,3),R={w:'1 : 0',b:'0 : 1',d:'½ : ½'},last=[];
+ S.weeks.forEach((w,wi)=>w.forEach((q,qi)=>['h','r'].forEach(f=>{if(!q[f])return;const g=((S.pgn||{})['l:'+wi+':'+qi+':'+f]||{}).g,d=((g||'').match(/\[Date "([\d.]+)"/)||[])[1]||'';last.push({d,wi,w:f==='h'?q.a:q.b,b:f==='h'?q.b:q.a,r:q[f],h:how(g)})})));
+ last.sort((a,b)=>b.d.localeCompare(a.d)||b.wi-a.wi);
+ return `<div class="card">${top.map((t,i)=>`<div>${['🥇','🥈','🥉'][i]} ${esc(t.n)} · ${t.p} Pkt</div>`).join('')}
+ <details><summary>Letzte Ergebnisse</summary>${last.slice(0,8).map(x=>`<div>${esc(x.w)} ${R[x.r]} ${esc(x.b)}${x.h?' <span class="mu">('+x.h+')</span>':''}</div>`).join('')||'–'}</details>
+ <details><summary>Nächste Partien (${openGames().length} offen)</summary>${openList()}</details>
+ <div class="mu">${ALL.updated?'Zuletzt aktualisiert: '+new Date(ALL.updated).toLocaleString('de-DE'):''}</div></div>`}
+function vHelp(){return `<div class="card mu"><details><summary>Legende und Regeln</summary>Sp = Spiele · S/U/N = Siege, Remis, Niederlagen · Pkt = Punkte · SB = Sonneborn-Berger (Punkte der besiegten Gegner zählen ganz, bei Remis halb) · S■ = Siege mit Schwarz · SP = Strafpunkte<br>Punkte: Sieg ${PT().w}, Remis ${PT().d}, Niederlage ${PT().l}.<br>Gleichstand: direkter Vergleich, dann SB, dann Siege mit Schwarz.<br>Playoffs: ${POe().q?'Die besten '+POe().q+' der Tabelle':'keine in dieser Saison'}.</details></div>`}
+let BK=null;
+function vBackup(){return `<div class="card"><b>💾 Sicherungen</b><div class="row" style="margin:6px 0"><button data-a="bksave">Als Datei speichern</button><label>Aus Datei laden <input type="file" id="bkfile" accept=".json"></label><button data-a="bklist">Automatische Sicherungen zeigen</button></div>
+ ${BK?BK.map(b=>`<div class="row"><span>${new Date(b.t).toLocaleString('de-DE')}</span><button data-a="bkload" data-i="${b.id}">Wiederherstellen</button></div>`).join('')||'<div class="mu">Noch keine Sicherungen.</div>':''}</div>`}
+function restore(d){if(!d||!d.seasons||!confirm('Den aktuellen Stand für alle durch die Sicherung ersetzen?'))return;ALL=d;if(!ALL.seasons[ALL.cur])ALL.cur=0;ALL.seasons.forEach(x=>{x.sim=x.sim||{}});S=ALL.seasons[ALL.cur];wk=sw=rw=0;save();render()}
+async function backup(a,id){try{
+ if(a==='bksave'){const u=URL.createObjectURL(new Blob([JSON.stringify(ALL)],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download='liga-'+new Date().toISOString().slice(0,10)+'.json';l.click();URL.revokeObjectURL(u)}
+ else if(a==='bklist'){BK=await sb('/rest/v1/liga_backup?select=id,t&order=id.desc&limit=30');render()}
+ else restore((await sb('/rest/v1/liga_backup?select=data&id=eq.'+(+id)))[0].data)
+}catch(e){alert('Sicherungen nicht verfügbar. Ist sicherungen.sql in Supabase ausgeführt? ('+e.message+')')}}
+document.addEventListener('change',async e=>{if(e.target.id!=='bkfile'||!ok)return;try{restore(JSON.parse(await e.target.files[0].text()))}catch(x){alert('Das ist keine gültige Sicherungsdatei.')}});
+// ===== Teilbare Links und Zurück =====
+const view=()=>'#'+[ALL.cur,tab,tab==='pl'?stat:''].join('.');
+function fromHash(){const[c,t,n]=decodeURIComponent((location.hash||'').slice(1)).split('.');if(!t)return;if(ALL.seasons[+c]){ALL.cur=+c;S=ALL.seasons[+c];wk=Math.max(0,S.weeks.length-1)}tab=t;stat=n||''}
+window.addEventListener('popstate',()=>{if(location.hash)fromHash();else{tab='tab';stat=''}render()});
+document.head&&document.head.insertAdjacentHTML('beforeend','<style>[data-st]:hover{text-decoration:underline}</style>');
 function blitzSeason(){const W="aniquilaci|Cxro_22|wb;aniquilaci|Dark_p72|wb;aniquilaci|Lucas|wb;Cxro_22|Dark_p72|wb;Cxro_22|Lucas|wb;Dark_p72|Lucas|dd";
 return{season:'Blitz-Turnier',done:true,zones:[{a:1,b:1,c:'#f5b301',l:'Sieger'}],players:[["aniquilaci",0],["Cxro_22",0],["Dark_p72",0],["Lucas",0]].map(([n,e])=>({n,e})),weeks:[W.split(';').map(s=>{const[a,b,r]=s.split('|');return{a,b,h:r[0],r:r[1],s:false}})],sim:{},pts:{w:1,d:0.5,l:0},fmt:{mode:'Blitz',variant:'Standard',time:'5+3'},po:{q:0,p3:false,two:false,m:{}},dec:{Dark_p72:1,Lucas:2}}}
 function testSeason(){const T=[["aniquilaci",2208],["Cxro_22",1236],["Friederike",1330],["knochibert",1305],["m0nkeyy",1059],["Lucas",777],["werlo123",1646],["Linus",647],["Emil",0]];
@@ -343,7 +377,7 @@ function render(){
  $('#sb').textContent=[FM().mode,FM().variant&&FM().variant!='Standard'?FM().variant:'',FM().time].filter(Boolean).join(' · ')+' — Sieg '+PT().w+' · Remis je '+PT().d+' · Niederlage '+PT().l+' Punkte';
  $('#ss').innerHTML=`<span class="mu">Saison</span><select data-a="ssel">${ALL.seasons.map((s,i)=>`<option value="${i}" ${i==ALL.cur?'selected':''}>${esc(s.season)}</option>`).join('')}</select>`;
  $('#tabs').innerHTML=[['tab','Tabelle'],['res','Ergebnisse'],['wk','🔒 Ergebnisse eintragen'],['po','🏆 '+(S.sys&&S.sys!='liga'?'K.o.-Phase':'Playoffs')],['ehr','🏅 Siegerehrung'],['hof','🏛 Hall of Fame'],['sim','Rechner'],['pl','Spieler'],['se','Saison']].filter(([k])=>k!='po'||(S.sys&&S.sys!='liga')||POe().q).map(([k,l])=>`<button class="${tab==k?'on':''}" data-a="tab" data-k="${k}">${l}</button>`).join('');
- $('#v').innerHTML={tab:()=>S.sys=='gruppe'?vTabG():vTab(),res:()=>vRes()+vSPread(),po:vPO,ehr:vEhr,hof:vHof,wk:()=>ok?vWeeks():vLock(),sim:vSim,pl:()=>statCard()+(ok?vPlHint()+vPl():`<div class="card sc"><table><tr><th class="l">Spieler</th><th>Elo</th></tr>${S.players.map(p=>`<tr><td class="l">${esc(p.n)}<div class="mu raw">chess.com: ${esc(p.n)}</div>${formerly(p.n)}</td><td>${p.e}</td></tr>`).join('')}</table></div>`),se:()=>ok?vSe():vLock()}[tab]();
+ $('#v').innerHTML={tab:()=>vStart()+(S.sys=='gruppe'?vTabG():vTab())+vHelp(),res:()=>vRes()+vSPread(),po:vPO,ehr:vEhr,hof:vHof,wk:()=>ok?vDue()+vWeeks():vLock(),sim:vSim,pl:()=>statCard()+(ok?vPlHint()+vPl():`<div class="card sc"><table><tr><th class="l">Spieler</th><th>Elo</th></tr>${S.players.map(p=>`<tr><td class="l">${esc(p.n)}<div class="mu raw">chess.com: ${esc(p.n)}</div>${formerly(p.n)}</td><td>${p.e}</td></tr>`).join('')}</table></div>`),se:()=>ok?vSe():vLock()}[tab]();
 }
 function act(e){
  const t=e.target,a=t.dataset.a,i=+t.dataset.i;if(!a)return;
@@ -415,6 +449,8 @@ function act(e){
  else if(a=='mkse'){if(!mkSeason())return}
  else if(a=='nextse'){if(!nextSeason())return}
  else if(a=='logout'){logout();return}
+ else if(a=='bksave'||a=='bklist'||a=='bkload'){backup(a,t.dataset.i);return}
+ else if(a=='due'){(S.due=S.due||{})[wk]=t.value}
  else if(a=='exp'){const j=$('#js');j.style.display='block';j.value=JSON.stringify(ALL);return}
  else if(a=='imp'){const j=$('#js');j.style.display='block';if(!j.value)return;try{const d=JSON.parse(j.value);if(d.seasons){ALL=d}else if(d.players){ALL.seasons[ALL.cur]=d}else throw 0;ALL.seasons.forEach(s=>{if(!s.zones)s.zones=seed().zones;if(!s.sim)s.sim={}});if(!ALL.seasons[ALL.cur])ALL.cur=0;S=ALL.seasons[ALL.cur];wk=0;sw=0}catch(x){return alert('Ungültiges JSON')}}
  else if(a=='seed'){if(!confirm('ALLE Saisons auf Beispieldaten zurücksetzen?'))return;ALL={cur:0,seasons:[seed()]};S=ALL.seasons[0];wk=S.weeks.length-1;sw=wk}
@@ -448,7 +484,7 @@ function newCard(){const o=(v,t,c)=>`<option value="${v}" ${v==c?'selected':''}>
  <div class="row" style="margin:8px 0"><span>Auf-/Absteiger</span><select id="nsx">${[0,1,2,3].map(v=>o(v,v,2)).join('')}</select><label><input type="checkbox" id="nsk" checked> Spieler übernehmen (nach Elo verteilt)</label></div>
  <button data-a="mkse">Saison anlegen</button><div class="mu">Danach Spieler prüfen und unter „Saison“ den Spielplan erzeugen (je Liga).</div></div>`
  +(f.length>1?`<div class="card"><b>⬆⬇ Folgesaison mit Auf- und Abstieg</b><div class="mu">${f[0].up||0} pro Liga, nach Tabellenstand von „${esc(S.ev)}“.</div><div class="row" style="margin-top:6px"><input id="nxn" placeholder="Name der Folgesaison"><button data-a="nextse">Erstellen</button></div></div>`:'')}
-const vSeOld=vSe;vSe=()=>(ok?newCard():'')+vSeOld();
+const vSeOld=vSe;vSe=()=>(ok?vBackup()+newCard():'')+vSeOld();
 render();
 // ===== Online-Datenbank (Supabase): hier deine zwei Werte eintragen =====
 const SB_URL='https://vuwkmtmulwodrnifxwuj.supabase.co';
@@ -483,9 +519,9 @@ function push(){
  queue=queue.then(async()=>{
   const now=snap();if(now===last)return;
   status('Speichert …');
-  const rows=await sb('/rest/v1/liga?id=eq.1&v=eq.'+ver,{method:'PATCH',body:JSON.stringify({data:JSON.parse(now),v:ver+1})});
+  const rows=await sb('/rest/v1/liga?id=eq.1&v=eq.'+ver,{method:'PATCH',body:JSON.stringify({data:{...JSON.parse(now),updated:new Date().toISOString()},v:ver+1})});
   if(!rows.length){alert('Nicht gespeichert: Jemand anderes hat inzwischen etwas geändert. Der neue Stand wird geladen, bitte trage deine Änderung erneut ein.');await pull();status('Neu geladen');return}
-  ver++;last=now;status('✓ Gespeichert');
+  ver++;last=now;ALL.updated=rows[0].data.updated;if(ALL.updated){const d=JSON.parse(now);d.updated=ALL.updated;last=JSON.stringify(d)}status('✓ Gespeichert');
  }).catch(()=>status('⚠ Nicht gespeichert – hier tippen zum Wiederholen'));
 }
 async function login(pw){
@@ -494,13 +530,14 @@ async function login(pw){
  try{await pull();ok=true;bad=false;status('Angemeldet');push();render()}catch(e){token=null;alert('Datenbankfehler: '+e.message)}
 }
 async function start(){
- try{await pull()}catch(e){status('⚠ Offline – gezeigt wird der letzte Stand');return}
+ try{await pull();if(linked){history.replaceState(null,'',linked);fromHash();render()}}catch(e){status('⚠ Offline – gezeigt wird der letzte Stand');return}
  if(refresh)try{await renew();ok=true;status('Angemeldet');render()}catch(e){if(e.code===400||e.code===401)logout()}
 }
 // Besucher sehen neue Ergebnisse ohne Neuladen
 function poll(){const a=document.activeElement;if(!token&&!document.hidden&&!(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)))pull(false).catch(()=>{})}
 setInterval(poll,60000);document.addEventListener('visibilitychange',poll);
 window.addEventListener('beforeunload',e=>{if(token&&snap()!==last){e.preventDefault();e.returnValue=''}});
-const renderOld=render;render=()=>{renderOld();showNicks()};
+const renderOld=render;render=()=>{renderOld();showNicks();const h=view();if(window.history&&history.pushState&&location.hash!==h)history[location.hash?'pushState':'replaceState'](null,'',h)};
+const linked=location.hash;if(linked)fromHash();
 render();start();
 </script></body></html>
