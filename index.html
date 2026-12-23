@@ -63,14 +63,16 @@ function compare(a,b){const q=l=>l.length?Math.round(l.reduce((v,x)=>v+(x.r==='s
  const A=stats(a),B=stats(b),D=A.all.filter(x=>x.o===b),col=d=>[d.all.length,n(d.all,'s')+' / '+n(d.all,'u')+' / '+n(d.all,'n'),q(d.all),q(d.all.filter(x=>x.white)),q(d.all.filter(x=>x.white===false)),run(d.all),d.se.length,d.pod.join(' / ')],l=col(A),r=col(B);
  return `<div class="card sc"><table><tr><th>${esc(a)}</th><th></th><th>${esc(b)}</th></tr>${['Partien','S / U / N','Punktequote','Quote Weiß','Quote Schwarz','Längste Siegesserie','Saisons','🥇 / 🥈 / 🥉'].map((t,i)=>`<tr><td>${l[i]}</td><td class="mu">${t}</td><td>${r[i]}</td></tr>`).join('')}<tr><td><b>${n(D,'s')}</b></td><td class="mu">Direktduell Siege (${n(D,'u')} Remis)</td><td><b>${n(D,'n')}</b></td></tr></table></div>`}
 function stats(n){const all=[],se=[],pod=[0,0,0];
- ALL.seasons.forEach(x=>{if(!x.players.some(p=>p.n===n))return;withS(x,()=>{const before=all.length;
-  for(let wi=0;wi<NW();wi++)PS(wi).forEach(p=>{const add=(w,b,r)=>{if(!r||(w!==n&&b!==n))return;const white=w===n;all.push({o:white?b:w,white,r:r==='d'?'u':(r==='w')===white?'s':'n'})};add(p.q.a,p.q.b,p.h);if(!p.s)add(p.q.b,p.q.a,p.r)});
+ ALL.seasons.forEach(x=>{if(!x.players.some(p=>p.n===n))return;withS(x,()=>{const before=all.length,day=g=>((g||'').match(/\[(?:UTC)?Date "([\d.]+)"/)||[])[1];
+  const END={'Test-Saison':'2026.09.27','Blitz-Turnier':'2026.11.01','Saison 1':'2026.12.20'},end=END[x.season]||Object.values(x.pgn||{}).map(v=>day(v.g)||'').sort().pop()||'9999';
+  for(let wi=0;wi<NW();wi++)PS(wi).forEach((p,qi)=>{const add=(w,b,r,f)=>{if(!r||(w!==n&&b!==n))return;const white=w===n,d=day(((x.pgn||{})['l:'+wi+':'+qi+':'+f]||{}).g)||end;all.push({d,o:white?b:w,white,r:r==='d'?'u':(r==='w')===white?'s':'n'})};add(p.q.a,p.q.b,p.h,'h');if(!p.s)add(p.q.b,p.q.a,p.r,'r')});
   const p=POe(),pl=koPlan();buildKO(pl.seeds,pl.slot,pl.pre,p.p3,pl.lb).forEach(r=>r[1].forEach(M=>{const m=p.m[M.id];if(!m||(M.a!==n&&M.b!==n)||!M.a||!M.b||M.a==='BYE'||M.b==='BYE')return;const o=M.a===n?M.b:M.a;
-   const add=(res,aWhite)=>{if(!res)return;const white=(M.a===n)===aWhite;all.push({o,white,r:res==='d'?'u':(res==='w')===white?'s':'n',po:1})};add(m.h,!m.f);if(p.two)add(m.r,!!m.f);
-   if(p.bo3&&(m.e==='a'||m.e==='b'))all.push({o,white:null,r:(m.e==='a')===(M.a===n)?'s':'n',po:1})}));
+   const add=(res,aWhite)=>{if(!res)return;const white=(M.a===n)===aWhite;all.push({d:end,o,white,r:res==='d'?'u':(res==='w')===white?'s':'n',po:1})};add(m.h,!m.f);if(p.two)add(m.r,!!m.f);
+   if(p.bo3&&(m.e==='a'||m.e==='b'))all.push({d:end,o,white:null,r:(m.e==='a')===(M.a===n)?'s':'n',po:1})}));
   const tab=calc(NW()),i=tab.findIndex(t=>t.n===n),g=all.slice(before);
   if(x.done&&!(x.lv>1)){const P=podium(x);[P.c,P.s,P.t].forEach((v,k)=>{if(v===n)pod[k]++})}
   se.push({name:x.season,place:i+1,of:tab.length,pts:tab[i]?tab[i].p:0,g,done:x.done})})});
+ all.sort((a,b)=>a.d.localeCompare(b.d));
  return{all,se,pod}}
 function statCard(){const names=[...new Set(ALL.seasons.flatMap(x=>x.players.map(p=>p.n)))].sort((a,b)=>(nickOf(a)||a).localeCompare(nickOf(b)||b));
  let h=`<div class="card" id="stcard"><b>📊 Spielerstatistik</b> <select id="stsel"><option value="">Spieler wählen …</option>${names.map(n=>`<option value="${esc(n)}" ${n===stat?'selected':''}>${esc(n)}</option>`).join('')}</select> <span>vergleichen mit</span> <select id="stsel2"><option value="">–</option>${names.filter(n=>n!==stat).map(n=>`<option value="${esc(n)}" ${n===stat2?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`;
@@ -81,12 +83,13 @@ function statCard(){const names=[...new Set(ALL.seasons.flatMap(x=>x.players.map
  let cur=0;const last=all.length?all[all.length-1].r:'';for(let i=all.length-1;i>=0&&all[i].r===last;i--)cur++;
  const opp={};all.forEach(x=>(opp[x.o]=opp[x.o]||[]).push(x));const O=Object.entries(opp).sort((a,b)=>b[1].length-a[1].length);
  const diff=l=>c(l,'s')-c(l,'n'),best=[...O].sort((a,b)=>diff(b[1])-diff(a[1]))[0],worst=[...O].sort((a,b)=>diff(a[1])-diff(b[1]))[0];
+ const fav=nickOf(stat)==='Leo'?names.find(x=>nickOf(x)==='Youssef'):null;
  const row=(a,b)=>`<tr><td class="l">${a}</td><td class="l">${b}</td></tr>`,W={s:'Sieg(e)',u:'Remis',n:'Niederlage(n)'};
  h+=`<div class="card sc"><b>${esc(stat)}</b>${formerly(stat)}<table>${row('Partien',all.length+(all.some(x=>x.po)?' (davon '+all.filter(x=>x.po).length+' Playoffs)':''))}${row('Bilanz',bil(all))}${row('Punktequote',quote(all))}
  ${row('Mit Weiß',bil(all.filter(x=>x.white))+' ('+quote(all.filter(x=>x.white))+')')}${row('Mit Schwarz',bil(all.filter(x=>x.white===false))+' ('+quote(all.filter(x=>x.white===false))+')')}
  ${row('Aktuelle Serie',cur?cur+' '+W[last]:'–')}${row('Längste Siegesserie',longest(r=>r==='s'))}${row('Längste Serie ohne Niederlage',longest(r=>r!=='n'))}${row('Längste Niederlagenserie',longest(r=>r==='n'))}
  ${row('Form (letzte 5)',all.slice(-5).map(x=>({s:'🟢',u:'⚪',n:'🔴'})[x.r]).join('')||'–')}${row('Gespielte Saisons',se.length)}${row('🥇 / 🥈 / 🥉',pod.join(' / '))}
- ${best&&diff(best[1])>0?row('Lieblingsgegner',esc(best[0])):''}${worst&&diff(worst[1])<0?row('Angstgegner',esc(worst[0])):''}</table></div>
+ ${fav?row('Lieblingsgegner',esc(fav)):best&&diff(best[1])>0?row('Lieblingsgegner',esc(best[0])):''}${worst&&diff(worst[1])<0?row('Angstgegner',esc(worst[0])):''}</table></div>
  <div class="card sc"><b>Saisons</b><table><tr><th class="l">Saison</th><th>Platz</th><th>Punkte</th><th>Bilanz</th></tr>${se.map(x=>`<tr><td class="l">${esc(x.name)}${x.done?'':' (läuft)'}</td><td>${x.g.length?x.place+'/'+x.of:'–'}</td><td>${x.pts}</td><td>${bil(x.g)}</td></tr>`).join('')}</table></div>
  <div class="card sc"><b>Direktvergleich</b><table><tr><th class="l">Gegner</th><th>Partien</th><th>Bilanz</th></tr>${O.map(([o,l])=>`<tr><td class="l">${esc(o)}</td><td>${l.length}</td><td>${bil(l)}</td></tr>`).join('')}</table><div class="mu">Inklusive Playoff-Partien.</div></div>`;
  return h}
@@ -105,9 +108,7 @@ function importPGN(text){
    if(Object.values(P).some(v=>moves(v.g)===moves(x.g))){rep.da++;return}
    const rank=t=>t.q[t.f]===x.res?0:!t.q[t.f]?1:2;
    const free=c.filter(t=>!P[key(t)]&&(se.weeks.length===1||wk0<0||t.wi===wk0)).sort((u,v)=>rank(u)-rank(v)||Math.abs(u.wi-wk0)-Math.abs(v.wi-wk0)),t=free[0];
-   if(!t){const A=se.players.find(p=>is(p.n,x.w)),B=se.players.find(p=>is(p.n,x.b));if(!A||!B){rep.fehlt.push(name);return}
-    const wi=wk0>=0?wk0:Math.max(0,se.weeks.length-1);while(se.weeks.length<=wi)se.weeks.push([]);
-    se.weeks[wi].push({a:A.n,b:B.n,h:x.res,r:'',s:true});P[key({wi,qi:se.weeks[wi].length-1,f:'h'})]={u:x.u,g:x.g};rep.extra=(rep.extra||0)+1;return}
+   if(!t){rep.fehlt.push(name);return}
    if(t.swap){[t.q.a,t.q.b]=[t.q.b,t.q.a]}
    if(t.q[t.f]&&t.q[t.f]!==x.res){const R={w:'1-0',b:'0-1',d:'Remis'};if(!confirm(name+'\nWeiß: '+x.w+', Schwarz: '+x.b+'\n\nEingetragen: '+R[t.q[t.f]]+'\nLaut PGN: '+R[x.res]+'\n\nMit dem PGN-Ergebnis überschreiben?')){rep.anders.push(name);return}}
    t.q[t.f]=x.res;P[key(t)]={u:x.u,g:x.g};rep.neu++})});
