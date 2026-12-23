@@ -81,15 +81,16 @@ function statCard(){const names=[...new Set(ALL.seasons.flatMap(x=>x.players.map
  const{all,se,pod}=stats(stat),c=(l,r)=>l.filter(x=>x.r===r).length,bil=l=>`${c(l,'s')} S · ${c(l,'u')} U · ${c(l,'n')} N`,quote=l=>l.length?Math.round((c(l,'s')+c(l,'u')/2)/l.length*100)+' %':'–';
  const longest=ok=>{let m=0,k=0;all.forEach(x=>{k=ok(x.r)?k+1:0;m=Math.max(m,k)});return m};
  let cur=0;const last=all.length?all[all.length-1].r:'';for(let i=all.length-1;i>=0&&all[i].r===last;i--)cur++;
- const opp={};all.forEach(x=>(opp[x.o]=opp[x.o]||[]).push(x));const O=Object.entries(opp).sort((a,b)=>b[1].length-a[1].length);
- const diff=l=>c(l,'s')-c(l,'n'),best=[...O].sort((a,b)=>diff(b[1])-diff(a[1]))[0],worst=[...O].sort((a,b)=>diff(a[1])-diff(b[1]))[0];
- const fav=nickOf(stat)==='Leo'?names.find(x=>nickOf(x)==='Youssef'):null;
+ const opp={};all.forEach(x=>(opp[x.o]=opp[x.o]||[]).push(x));const O=Object.entries(opp).sort((a,b)=>b[1].length-a[1].length);const pref=o=>nickOf(stat)==='Leo'&&nickOf(o)==='Youssef'?1:0;const diff=l=>c(l,'s')-c(l,'n'),best=[...O].sort((a,b)=>diff(b[1])-diff(a[1])||pref(b[0])-pref(a[0]))[0],worst=[...O].sort((a,b)=>diff(a[1])-diff(b[1]))[0];
+ 
+ const tied=e=>e?O.filter(x=>diff(x[1])===diff(e[1])).map(x=>x[0]):[],top=tied(best),elo=n=>ALL.seasons.flatMap(x=>x.players).filter(p=>p.n===n).pop().e;
+ const likes=nickOf(stat)==='Leo'&&top.some(pref)?top.filter(pref):top,fear=tied(worst).sort((a,b)=>elo(a)-elo(b))[0];
  const row=(a,b)=>`<tr><td class="l">${a}</td><td class="l">${b}</td></tr>`,W={s:'Sieg(e)',u:'Remis',n:'Niederlage(n)'};
  h+=`<div class="card sc"><b>${esc(stat)}</b>${formerly(stat)}<table>${row('Partien',all.length+(all.some(x=>x.po)?' (davon '+all.filter(x=>x.po).length+' Playoffs)':''))}${row('Bilanz',bil(all))}${row('Punktequote',quote(all))}
  ${row('Mit Weiß',bil(all.filter(x=>x.white))+' ('+quote(all.filter(x=>x.white))+')')}${row('Mit Schwarz',bil(all.filter(x=>x.white===false))+' ('+quote(all.filter(x=>x.white===false))+')')}
  ${row('Aktuelle Serie',cur?cur+' '+W[last]:'–')}${row('Längste Siegesserie',longest(r=>r==='s'))}${row('Längste Serie ohne Niederlage',longest(r=>r!=='n'))}${row('Längste Niederlagenserie',longest(r=>r==='n'))}
  ${row('Form (letzte 5)',all.slice(-5).map(x=>({s:'🟢',u:'⚪',n:'🔴'})[x.r]).join('')||'–')}${row('Gespielte Saisons',se.length)}${row('🥇 / 🥈 / 🥉',pod.join(' / '))}
- ${fav?row('Lieblingsgegner',esc(fav)):best&&diff(best[1])>0?row('Lieblingsgegner',esc(best[0])):''}${worst&&diff(worst[1])<0?row('Angstgegner',esc(worst[0])):''}</table></div>
+ ${best&&diff(best[1])>0?row('Lieblingsgegner',likes.map(esc).join(', ')):''}${worst&&diff(worst[1])<0?row('Angstgegner',esc(fear)):''}</table></div>
  <div class="card sc"><b>Alle Partien</b><details><summary>${all.length} Partien anzeigen</summary><table><tr><th>Datum</th><th class="l">Gegner</th><th>Farbe</th><th>Ergebnis</th><th class="l">Ende durch</th></tr>${[...all].reverse().map(x=>`<tr><td>${de(x.d)}</td><td class="l">${esc(x.o)}</td><td>${x.white===true?'Weiß':x.white===false?'Schwarz':'–'}</td><td>${({s:'🟢 Sieg',u:'⚪ Remis',n:'🔴 Niederlage'})[x.r]}</td><td class="l">${x.h||'–'}${x.u?` · <a href="${esc(x.u)}" target="_blank" rel="noopener">ansehen</a>`:''}${x.v?` · <a href="${esc(x.v)}" target="_blank" rel="noopener">▶ Stream</a>`:''}</td></tr>`).join('')}</table></details></div>
  <div class="card"><button onclick="history.back()">← Zurück</button></div>
  <div class="card sc"><b>Saisons</b><table><tr><th class="l">Saison</th><th>Platz</th><th>Punkte</th><th>Bilanz</th></tr>${se.map(x=>`<tr><td class="l">${esc(x.name)}${x.done?'':' (läuft)'}</td><td>${x.g.length?x.place+'/'+x.of:'–'}</td><td>${x.pts}</td><td>${bil(x.g)}</td></tr>`).join('')}</table></div>
@@ -97,7 +98,7 @@ function statCard(){const names=[...new Set(ALL.seasons.flatMap(x=>x.players.map
  return h}
 document.addEventListener('change',e=>{if(e.target.id==='stsel'){stat=e.target.value;render()}if(e.target.id==='stsel2'){stat2=e.target.value;render()}});
 // Klick auf einen Spielernamen öffnet seine Statistik
-document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-st]');if(!el||e.target.closest('[data-a],input,select,button,a'))return;stat=el.dataset.st;stat2='';tab='pl';render();const c=$('#stcard');if(c)c.scrollIntoView()});
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-st]');if(!el||e.target.closest('[data-a],input,select,button,a'))return;stat=el.dataset.st;stat2='';tab='st';render();const c=$('#stcard');if(c)c.scrollIntoView()});
 // ===== Mehrere PGN-Dateien auf einmal =====
 function importPGN(text){
  const L=parsePGN(text).sort((a,b)=>!!b.u-!!a.u),rep={neu:0,da:0,fehlt:[],anders:[]},tag=(g,k)=>(g.match(new RegExp('\\['+k+' "([^"]*)"'))||[])[1]||'';
@@ -146,8 +147,8 @@ async function backup(a,id){try{
 }catch(e){alert('Sicherungen nicht verfügbar. Ist sicherungen.sql in Supabase ausgeführt? ('+e.message+')')}}
 document.addEventListener('change',async e=>{if(e.target.id!=='bkfile'||!ok)return;try{restore(JSON.parse(await e.target.files[0].text()))}catch(x){alert('Das ist keine gültige Sicherungsdatei.')}});
 // ===== Teilbare Links und Zurück =====
-const view=()=>'#'+[ALL.cur,tab,tab==='pl'?stat:''].join('.');
-function fromHash(){const[c,t,n]=decodeURIComponent((location.hash||'').slice(1)).split('.');if(!t)return;if(ALL.seasons[+c]){ALL.cur=+c;S=ALL.seasons[+c];wk=Math.max(0,S.weeks.length-1)}tab=t;stat=n||''}
+const view=()=>'#'+[ALL.cur,tab,tab==='st'?stat:''].join('.');
+function fromHash(){const[c,t,n]=decodeURIComponent((location.hash||'').slice(1)).split('.');if(!t)return;if(ALL.seasons[+c]){ALL.cur=+c;S=ALL.seasons[+c];wk=Math.max(0,S.weeks.length-1)}tab=t==='pl'&&n?'st':t;stat=n||''}
 window.addEventListener('popstate',()=>{if(location.hash)fromHash();else{tab='tab';stat=''}render()});
 document.head&&document.head.insertAdjacentHTML('beforeend','<style>[data-st]:hover{text-decoration:underline}</style>');
 function blitzSeason(){const W="aniquilaci|Cxro_22|wb;aniquilaci|Dark_p72|wb;aniquilaci|Lucas|wb;Cxro_22|Dark_p72|wb;Cxro_22|Lucas|wb;Dark_p72|Lucas|dd";
@@ -376,8 +377,8 @@ function render(){
  $('#t').textContent='D-A-CH Schach Pro League – '+S.season;
  $('#sb').textContent=[FM().mode,FM().variant&&FM().variant!='Standard'?FM().variant:'',FM().time].filter(Boolean).join(' · ')+' — Sieg '+PT().w+' · Remis je '+PT().d+' · Niederlage '+PT().l+' Punkte';
  $('#ss').innerHTML=`<span class="mu">Saison</span><select data-a="ssel">${ALL.seasons.map((s,i)=>`<option value="${i}" ${i==ALL.cur?'selected':''}>${esc(s.season)}</option>`).join('')}</select>`;
- $('#tabs').innerHTML=[['tab','Tabelle'],['res','Ergebnisse'],['wk','🔒 Ergebnisse eintragen'],['po','🏆 '+(S.sys&&S.sys!='liga'?'K.o.-Phase':'Playoffs')],['ehr','🏅 Siegerehrung'],['hof','🏛 Hall of Fame'],['sim','Rechner'],['pl','Spieler'],['se','Saison']].filter(([k])=>k!='po'||(S.sys&&S.sys!='liga')||POe().q).map(([k,l])=>`<button class="${tab==k?'on':''}" data-a="tab" data-k="${k}">${l}</button>`).join('');
- $('#v').innerHTML={tab:()=>vStart()+(S.sys=='gruppe'?vTabG():vTab())+vHelp(),res:()=>vRes()+vSPread(),po:vPO,ehr:vEhr,hof:vHof,wk:()=>ok?vDue()+vWeeks():vLock(),sim:vSim,pl:()=>statCard()+(ok?vPlHint()+vPl():`<div class="card sc"><table><tr><th class="l">Spieler</th><th>Elo</th></tr>${S.players.map(p=>`<tr><td class="l">${esc(p.n)}<div class="mu raw">chess.com: ${esc(p.n)}</div>${formerly(p.n)}</td><td>${p.e}</td></tr>`).join('')}</table></div>`),se:()=>ok?vSe():vLock()}[tab]();
+ $('#tabs').innerHTML=[['tab','Tabelle'],['res','Ergebnisse'],['wk','🔒 Ergebnisse eintragen'],['po','🏆 '+(S.sys&&S.sys!='liga'?'K.o.-Phase':'Playoffs')],['ehr','🏅 Siegerehrung'],['hof','🏛 Hall of Fame'],['sim','Rechner'],['pl','Spieler'],['st','Statistik'],['se','Saison']].filter(([k])=>k!='po'||(S.sys&&S.sys!='liga')||POe().q).map(([k,l])=>`<button class="${tab==k?'on':''}" data-a="tab" data-k="${k}">${l}</button>`).join('');
+ $('#v').innerHTML={tab:()=>vStart()+(S.sys=='gruppe'?vTabG():vTab())+vHelp(),res:()=>vRes()+vSPread(),po:vPO,ehr:vEhr,hof:vHof,wk:()=>ok?vDue()+vWeeks():vLock(),sim:vSim,st:statCard,pl:()=>(ok?vPlHint()+vPl():`<div class="card sc"><table><tr><th class="l">Spieler</th><th>Elo</th></tr>${S.players.map(p=>`<tr><td class="l">${esc(p.n)}<div class="mu raw">chess.com: ${esc(p.n)}</div>${formerly(p.n)}</td><td>${p.e}</td></tr>`).join('')}</table></div>`),se:()=>ok?vSe():vLock()}[tab]();
 }
 function act(e){
  const t=e.target,a=t.dataset.a,i=+t.dataset.i;if(!a)return;
