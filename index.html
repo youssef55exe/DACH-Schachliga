@@ -44,9 +44,20 @@ const CN={aniquilaci:'Chymera473',Lucas:'SfLucas530',L3o:'LeoSh4rk',Friederike:'
 function renameP(s,o,n){const f=x=>x===o?n:x;s.players.forEach(p=>{if(p.n===o)p.n=n});s.weeks.forEach(w=>w.forEach(q=>{q.a=f(q.a);q.b=f(q.b)}));(s.simp||[]).forEach(q=>{q.a=f(q.a);q.b=f(q.b)});
  const po=s.po;if(po){if(po.ov)Object.values(po.ov).forEach(q=>{q.a=f(q.a);q.b=f(q.b)});if(po.draw)po.draw=po.draw.map(f)}
  (s.sp||[]).forEach(e=>{e.n=f(e.n)});['dec','grp'].forEach(k=>{if(s[k]&&o in s[k]){s[k][n]=s[k][o];delete s[k][o]}})}
-function renameAll(o,n){if(ALL.seasons.some(s=>s.players.some(p=>p.n===n))){alert('Diesen Namen gibt es schon.');return false}
- if(!confirm(o+' in allen Saisons in '+n+' umbenennen?'))return false;
- ALL.seasons.forEach(s=>renameP(s,o,n));const nk=nickOf(o);if(nk)(ALL.nick=ALL.nick||{})[n]=nk;const al=ALL.alias=ALL.alias||{};al[n]=[...(al[o]||[]),o].filter(x=>x!==n);delete al[o];return true}
+function renameAll(o,n){if(!o||!n||o===n)return false;
+ const plays=(x,p)=>x.weeks.flat().some(q=>q.a===p||q.b===p)||Object.values((x.po||{}).ov||{}).some(v=>v.a===p||v.b===p);
+ if(ALL.seasons.some(x=>[o,n].every(p=>x.players.some(y=>y.n===p))&&plays(x,o)&&plays(x,n))){alert('Beide Namen haben in derselben Saison Partien. Das kann nicht derselbe Spieler sein.');return false}
+ if(!confirm(o+' heißt jetzt '+n+'? Beide werden in allen Saisons als ein Spieler geführt.'))return false;
+ const nk=nickOf(o)||nickOf(n);
+ ALL.seasons.forEach(x=>{const O=x.players.find(p=>p.n===o),N=x.players.find(p=>p.n===n);
+  if(O&&N){const drop=plays(x,n)?O:N;x.players.splice(x.players.indexOf(drop),1);if(drop===O)return}
+  if(x.players.some(p=>p.n===o))renameP(x,o,n)});
+ const al=ALL.alias=ALL.alias||{};al[n]=[...new Set([...(al[n]||[]),...(al[o]||[]),o])].filter(y=>y!==n);delete al[o];if(nk)(ALL.nick=ALL.nick||{})[n]=nk;return true}
+// PGNs mit alten Namen dem heutigen Spieler zuordnen
+const canon=p=>Object.keys(ALL.alias||{}).find(k=>ALL.alias[k].some(o=>o.toLowerCase()===String(p).toLowerCase()))||p;
+const parseOld=parsePGN;parsePGN=t=>parseOld(t).map(x=>({...x,w:canon(x.w),b:canon(x.b)}));
+function renameCard(){const names=[...new Set(ALL.seasons.flatMap(x=>x.players.map(p=>p.n)))];
+ return `<div class="card"><b>🔁 chess.com-Name geändert</b><div class="row" style="margin-top:6px"><select id="rnold"><option value="">Bisheriger Name …</option>${names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select><input id="rnnew" placeholder="Neuer chess.com-Name"><button data-a="rnm">Zusammenführen</button></div></div>`}
 const formerly=n=>{const a=(ALL.alias||{})[n];return a&&a.length?`<div class="mu">früher: ${a.map(x=>`<span class="raw">${esc(x)}</span>`).join(', ')}</div>`:''};
 // ===== Spitznamen: intern bleibt der chess.com-Name, angezeigt wird der Spitzname =====
 const NICK={Emil:'Emil',SfLucas530:'Lucas',Chymera473:'Aniquilaci',youssef_e45:'Youssef',youssef45exe:'Youssef',Sturmiii13:'Friederike',Dark_p72:'Dark_p72',cxro_22:'Cxro_22',johnny2546:'Hassan',said2455:'Said',meyergo:'Joni_Big28',LeoSh4rK:'Leo',Seelenbrenner:'Seelenbrenner',knochibert:'Knochibert',DaVinci123456789:'Eden',BodyaKuzmich:'m0nkeyy_',m0nkey_y:'m0nkeyy_',Linussuppen2:'Linus',Linussupppen2:'Linus',Werlo12:'Werlo',paGunter_Emil:'Emil'};
@@ -378,7 +389,7 @@ function render(){
  $('#sb').textContent=[FM().mode,FM().variant&&FM().variant!='Standard'?FM().variant:'',FM().time].filter(Boolean).join(' · ')+' — Sieg '+PT().w+' · Remis je '+PT().d+' · Niederlage '+PT().l+' Punkte';
  $('#ss').innerHTML=`<span class="mu">Saison</span><select data-a="ssel">${ALL.seasons.map((s,i)=>`<option value="${i}" ${i==ALL.cur?'selected':''}>${esc(s.season)}</option>`).join('')}</select>`;
  $('#tabs').innerHTML=[['tab','Tabelle'],['res','Ergebnisse'],['wk','🔒 Ergebnisse eintragen'],['po','🏆 '+(S.sys&&S.sys!='liga'?'K.o.-Phase':'Playoffs')],['ehr','🏅 Siegerehrung'],['hof','🏛 Hall of Fame'],['sim','Rechner'],['pl','Spieler'],['st','Statistik'],['se','Saison']].filter(([k])=>k!='po'||(S.sys&&S.sys!='liga')||POe().q).map(([k,l])=>`<button class="${tab==k?'on':''}" data-a="tab" data-k="${k}">${l}</button>`).join('');
- $('#v').innerHTML={tab:()=>vStart()+(S.sys=='gruppe'?vTabG():vTab())+vHelp(),res:()=>vRes()+vSPread(),po:vPO,ehr:vEhr,hof:vHof,wk:()=>ok?vDue()+vWeeks():vLock(),sim:vSim,st:statCard,pl:()=>(ok?vPlHint()+vPl():`<div class="card sc"><table><tr><th class="l">Spieler</th><th>Elo</th></tr>${S.players.map(p=>`<tr><td class="l">${esc(p.n)}<div class="mu raw">chess.com: ${esc(p.n)}</div>${formerly(p.n)}</td><td>${p.e}</td></tr>`).join('')}</table></div>`),se:()=>ok?vSe():vLock()}[tab]();
+ $('#v').innerHTML={tab:()=>vStart()+(S.sys=='gruppe'?vTabG():vTab())+vHelp(),res:()=>vRes()+vSPread(),po:vPO,ehr:vEhr,hof:vHof,wk:()=>ok?vDue()+vWeeks():vLock(),sim:vSim,st:statCard,pl:()=>(ok?renameCard():'')+(ok?vPlHint()+vPl():`<div class="card sc"><table><tr><th class="l">Spieler</th><th>Elo</th></tr>${S.players.map(p=>`<tr><td class="l">${esc(p.n)}<div class="mu raw">chess.com: ${esc(p.n)}</div>${formerly(p.n)}</td><td>${p.e}</td></tr>`).join('')}</table></div>`),se:()=>ok?vSe():vLock()}[tab]();
 }
 function act(e){
  const t=e.target,a=t.dataset.a,i=+t.dataset.i;if(!a)return;
@@ -450,6 +461,7 @@ function act(e){
  else if(a=='mkse'){if(!mkSeason())return}
  else if(a=='nextse'){if(!nextSeason())return}
  else if(a=='logout'){logout();return}
+ else if(a=='rnm'){if(!renameAll($('#rnold').value,$('#rnnew').value.trim()))return}
  else if(a=='bksave'||a=='bklist'||a=='bkload'){backup(a,t.dataset.i);return}
  else if(a=='due'){(S.due=S.due||{})[wk]=t.value}
  else if(a=='exp'){const j=$('#js');j.style.display='block';j.value=JSON.stringify(ALL);return}
