@@ -639,22 +639,50 @@ function vPics(){if(S.sys==='team')return '<div class="card">Für Team-Wettbewer
  const lw=lastWeek(),ko=koAll(),P=podium(S),h=t=>`<h3 style="margin:14px 0 6px">${t}</h3>`;
  let o=`<div class="mu">Instagram-Hochformat 4:5 für <b>${esc(S.season)}</b>. Eine andere Saison wählst du oben.</div>`+h('Liga');
  o+=pbox('📊 Tabelle','tab',S.sys=='gruppe'?op('','Gesamt')+Array.from({length:SC().groups},(_,i)=>op(i,'Gruppe '+'ABCDEFGH'[i])).join(''):'');
+  if(lw>=0)o=o.replace('<button class="on" data-n="tab"',`<select id="x-tabw" aria-label="Stand nach Spieltag" style="flex:1;min-width:0">${S.weeks.slice(0,lw+1).map((_,i)=>op(i,'Stand nach Spieltag '+(i+1),i==lw)).join('')}</select><button class="on" data-n="tab"`);
  if(S.weeks.length){o+=pbox('📅 Spieltag','week',S.weeks.map((_,i)=>op(i,'Spieltag '+(i+1),i==lw)).join(''));
+   o+=`<div class="card"><details><summary><b>🗓 Mehrere Spieltage auf einmal</b></summary><div class="row" style="margin:8px 0;flex-wrap:wrap">${S.weeks.map((_,i)=>`<label><input type="checkbox" class="mw" value="${i}"> ST ${i+1}</label>`).join('')}</div><button data-n="wkall">Alle auswählen</button> <button class="on" data-n="wkmulti">Bilder erstellen</button></details></div>`;
   const g=S.weeks.flatMap((_,wi)=>PS(wi).map((p,qi)=>op(wi+':'+qi,`ST ${wi+1}: ${p.q.a} – ${p.q.b}`,false))).reverse().join('');if(g)o+=pbox('♟️ Begegnung','game',g)}
  if(ko.length){o+=h('Playoffs')+pbox('⚔️ Playoff-Runde','round',ko.map((r,i)=>op(i,r[0],i==ko.length-1)).join(''))+pbox('♚ Playoff-Spiel','match',ko.flatMap((r,i)=>r[1].map((y,j)=>op(i+':'+j,`${r[0]}: ${y.a} – ${y.b}`))).join(''))+pbox('🗂 Alle Playoff-Spiele','po','')}
  o+=h('Ehrungen');if(P.c&&(ko.length||S.done))o+=pbox('🏅 Siegerehrung','podium','');return o+pbox('🏛 Alle Champions','champs','')}
 const real=()=>ALL.seasons.map((s,i)=>({s,i})).filter(x=>!/^test/i.test(x.s.season)&&x.s.sys!=='team');
 const champOf=()=>{const d=poData();return d.c?d:null};
-function vHome(){const man=(ALL.news||[]).map((n,i)=>card('📣 '+n.h,n.x,`<div class="mu">${esc(n.d)}${ok?` <button class="d" data-n="del" data-i="${i}">Löschen</button>`:''}</div>`)).join('');
+let newsEdit=-1;
+const today=()=>new Date().toLocaleDateString('sv-SE'),dDe=d=>d?d.split('-').reverse().join('.'):'';
+function vHome(){const nw=(n,i)=>ok&&newsEdit===i?`<div class="card"><p><input id="eh" value="${esc(n.h).replace(/"/g,'&quot;')}" style="width:100%"></p><p><textarea id="ex" rows="4">${esc(n.x)}</textarea></p><button data-n="nsave" data-i="${i}">Speichern</button> <button data-n="ncancel">Abbrechen</button></div>`
+   :card('📣 '+n.h,n.x,`<div class="mu">${esc(n.d)}${ok?` <button data-n="nedit" data-i="${i}">Bearbeiten</button> <button data-n="nup" data-i="${i}">Nach oben</button> <button class="d" data-n="del" data-i="${i}">Löschen</button>`:''}</div>`);
+ const man=(ALL.news||[]).map(nw).join('');
  const form=ok?`<details class="card"><summary>News schreiben</summary><p><input id="nh" placeholder="Überschrift" style="width:100%"></p><p><textarea id="nx" rows="3" placeholder="Text"></textarea></p><button data-n="add">Veröffentlichen</button></details>`:'';
- const L=real().map(({s,i})=>withS(s,()=>{const d=champOf();let N=d?poNews().filter(n=>n[0].startsWith('🏆')||n[0].includes('Finale')&&!/Halb|Viertel|Achtel|Sechz/.test(n[0])):[...poNews().slice(0,1),...autoNews()];
-   return{done:!!d,html:N.length?`<h3 style="margin:16px 0 6px">${esc(s.season)}</h3>`+N.map(n=>card(...n)).join('')+`<button data-n="goto" data-i="${i}">Zur Tabelle</button>`:''}})).reverse();
- L.sort((a,b)=>a.done-b.done);return man+form+L.map(x=>x.html).join('')}
+ const L=real().map(({s,i})=>withS(s,()=>{const d=champOf(),t=today();
+   const st=d||s.done||(s.bis&&s.bis<t)?2:s.von&&s.von>t?1:0;
+   const N=st==1?[]:d?poNews().filter(n=>n[0].startsWith('🏆')||n[0].includes('Finale')&&!/Halb|Viertel|Achtel|Sechz/.test(n[0])):[...poNews().slice(0,1),...autoNews()];
+   const when=s.von&&s.bis?dDe(s.von)+' bis '+dDe(s.bis):s.von?'ab '+dDe(s.von):s.bis?'bis '+dDe(s.bis):'';
+   const edit=ok?`<details class="card"><summary>Turnier auf der Startseite bearbeiten</summary><p><label>Beginn <input type="date" id="von-${i}" value="${s.von||''}"></label> <label>Ende <input type="date" id="bis-${i}" value="${s.bis||''}"></label></p><p><textarea id="info-${i}" rows="3" placeholder="Info zum Turnier (Termine, Hinweise)">${esc(s.info||'')}</textarea></p><p><label><input type="checkbox" id="hide-${i}" ${s.hide?'checked':''}> Auf der Startseite ausblenden</label></p><button data-n="tsave" data-i="${i}">Speichern</button></details>`:'';
+   const show=(ok||!s.hide)&&(ok||N.length||s.info||when);
+   return{st,i,von:s.von||'',bis:s.bis||'',html:show?`<h3 style="margin:16px 0 2px">${esc(s.season)}${s.hide?' (ausgeblendet)':''}</h3>${when?`<div class="mu">${when}</div>`:''}${s.info?card('ℹ️ Info',s.info):''}${N.map(n=>card(...n)).join('')}<button data-n="goto" data-i="${i}">Zur Tabelle</button>${edit}`:''}}));
+ L.sort((a,b)=>a.st-b.st||(a.st==1?a.von.localeCompare(b.von):a.st==2?b.bis.localeCompare(a.bis):b.von.localeCompare(a.von))||b.i-a.i);
+ const sec=(st,t)=>{const h=L.filter(x=>x.st==st).map(x=>x.html).join('');return h?`<h2 style="margin:22px 0 0">${t}</h2>`+h:''};
+ return form+man+sec(0,'Läuft gerade')+sec(1,'Demnächst')+sec(2,'Beendet')}
 document.addEventListener('click',e=>{const t=e.target,a=t.dataset.n;if(!a)return;
  if(a=='add'||a=='del'){if(!ok)return;if(a=='add'){const h=$('#nh').value.trim(),x=$('#nx').value.trim();if(!h)return alert('Bitte eine Überschrift eingeben.');(ALL.news=ALL.news||[]).unshift({h,x,d:new Date().toLocaleDateString('de-DE')})}else{if(!confirm('News löschen?'))return;ALL.news.splice(+t.dataset.i,1)}save();render()}
- else if(a=='goto'){ALL.cur=+t.dataset.i;S=ALL.seasons[ALL.cur];wk=sw=Math.max(0,S.weeks.length-1);upTo='all';tab='tab';render();scrollTo(0,0)}
+ else if(['nedit','ncancel','nsave','nup','tsave'].includes(a)){if(!ok)return;const i=+t.dataset.i;
+   if(a=='nedit'){newsEdit=i;return render()}if(a=='ncancel'){newsEdit=-1;return render()}
+   if(a=='nsave'){const h=$('#eh').value.trim();if(!h)return alert('Bitte eine Überschrift eingeben.');Object.assign(ALL.news[i],{h,x:$('#ex').value.trim()});newsEdit=-1}
+   else if(a=='nup'){ALL.news.unshift(...ALL.news.splice(i,1));newsEdit=-1}
+   else Object.assign(ALL.seasons[i],{von:$('#von-'+i).value,bis:$('#bis-'+i).value,info:$('#info-'+i).value.trim(),hide:$('#hide-'+i).checked});
+   save();render()}
+  else if(a=='wkall'){document.querySelectorAll('.mw').forEach(x=>x.checked=true)}
+  else if(a=='wkmulti'){const w=[...document.querySelectorAll('.mw:checked')].map(x=>x.value);if(!w.length)return alert('Bitte mindestens einen Spieltag auswählen.');
+   const sel=$('#x-week'),old=sel.value;batch=[];w.forEach(v=>{sel.value=v;poster('week')});sel.value=old;const L=batch;batch=null;gallery(L)}
+  else if(a=='goto'){ALL.cur=+t.dataset.i;S=ALL.seasons[ALL.cur];wk=sw=Math.max(0,S.weeks.length-1);upTo='all';tab='tab';render();scrollTo(0,0)}
  else poster(a)});
 // ===== Bilder 1080×1350 (Instagram 4:5) =====
+// Punkte einer Begegnung (Hin- und Rückspiel) nach dem Punktesystem des Turniers
+function sumPair(p){const P=PT(),pt={w:[P.w,P.l],d:[P.d,P.d],b:[P.l,P.w]};let a=0,b=0,n=0;
+ if(pt[p.h]){a+=pt[p.h][0];b+=pt[p.h][1];n++}if(!p.s&&pt[p.r]){a+=pt[p.r][1];b+=pt[p.r][0];n++}return{a,b,n}}
+const fmtP=v=>String(Math.round(v*100)/100).replace('.',',');
+// Name mit Elo für die Bilder
+const nE=n=>S.players.some(p=>p.n===n&&p.e)?`${n} (${elo(n)})`:n;
 function poster(kind){const c=document.createElement('canvas');c.width=1080;c.height=1350;const g=c.getContext('2d');
  const T=(s,x,y,size,col='#fff',al='center',max=960,w=700)=>{const nm=nickMap();s=String(s).replace(/[A-Za-z0-9_]+/g,k=>nm[k.toLowerCase()]||k);g.font=`${w} ${size}px system-ui,sans-serif`;g.fillStyle=col;g.textAlign=al;g.textBaseline='middle';g.fillText(s,x,y,max)};
  const box=(y,h,col)=>{g.fillStyle=col;g.beginPath();g.roundRect?g.roundRect(50,y,980,h,14):g.rect(50,y,980,h);g.fill()};
@@ -663,24 +691,30 @@ function poster(kind){const c=document.createElement('canvas');c.width=1080;c.he
  T('D-A-CH Schach Pro League',540,240,48);T(S.season,540,298,34,'#4cc38a');
  let title,name=kind;const v=($('#x-'+kind)||{}).value||'',card2='#1d2730',green='#4cc38a',gold='#f5b301';
  const rows=(L,y0=400)=>{const h=Math.min(96,(1320-y0)/(L.length||1)),fs=Math.min(34,h*.42);L.forEach((x,i)=>{const y=y0+i*h,m=y+h/2-3;if(typeof x=='string')return T(x,540,m,fs,green);
-   box(y,h-8,card2);T(x[0],455,m,fs,x[3]==x[0]?green:'#fff','right',370);T(x[1],540,m,fs,gold,'center',130);T(x[2],625,m,fs,x[3]==x[2]?green:'#fff','left',370)})};
- const duel2=(legs,y0)=>legs.forEach(([w,b,r,l],i)=>{const y=legs.length>1?y0+i*400:y0+170;box(y,360,card2);T(l,540,y+36,28,'#9aa3ad');T('♔ '+w,540,y+105,56,r=='w'?green:'#fff');T(RT2[r]||'vs',540,y+198,90,gold);T('♚ '+b,540,y+295,56,r=='b'?green:'#fff')});
+   box(y,h-8,card2);T(nE(x[0]),455,m,fs,x[3]==x[0]?green:'#fff','right',370);T(x[1],540,m,fs,gold,'center',130);T(nE(x[2]),625,m,fs,x[3]==x[2]?green:'#fff','left',370)})};
+ const duel2=(legs,y0)=>legs.forEach(([w,b,r,l],i)=>{const y=legs.length>1?y0+i*400:y0+170;box(y,360,card2);T(l,540,y+36,28,'#9aa3ad');T('♔ '+nE(w),540,y+105,56,r=='w'?green:'#fff');T(RT2[r]||'vs',540,y+198,90,gold);T('♚ '+nE(b),540,y+295,56,r=='b'?green:'#fff')});
  const po=y=>[y.a,(POe().m[y.id]||{}).h?y.r.pa+':'+y.r.pb:'vs',y.b,y.r.win];
- if(kind=='tab'){title=v===''?'Tabelle':'Gruppe '+'ABCDEFGH'[v];const t=calc(NW()).filter(x=>v===''||(S.grp||{})[x.n]===+v),h=Math.min(78,850/(t.length||1)),f=Math.min(34,h*.5);
-  T('Sp',690,415,24,'#9aa3ad');T('S-U-N',815,415,24,'#9aa3ad');T('Pkt',970,415,24,'#9aa3ad');
+ if(kind=='tab'){const sv=($('#x-tabw')||{}).value,st=sv===undefined?0:+sv+1;title=(v===''?'Tabelle':'Gruppe '+'ABCDEFGH'[v])+(st?' · Spieltag '+st:'');if(st)name='tabelle-spieltag-'+st;const t=calc(st||NW()).filter(x=>v===''||(S.grp||{})[x.n]===+v),h=Math.min(78,850/(t.length||1)),f=Math.min(34,h*.5);
+  T('Elo',590,415,24,'#9aa3ad');T('Sp',690,415,24,'#9aa3ad');T('S-U-N',815,415,24,'#9aa3ad');T('Pkt',970,415,24,'#9aa3ad');
   t.forEach((x,i)=>{const y=440+i*h,m=y+h/2-3;box(y,h-6,card2);g.fillStyle=v===''?zc(i+1):green;g.fillRect(50,y,10,h-6);
-   T(i+1,105,m,f);T(x.n,155,m,f,'#fff','left',490);T(x.g,690,m,f,'#9aa3ad');T(x.s+'-'+x.u+'-'+x.v,815,m,f,'#9aa3ad');T(x.p,970,m,f,green)})}
- else if(kind=='week'){title='Spieltag '+(+v+1);name='spieltag-'+(+v+1);rows(games(+v).map(x=>[x.a,RT2[x.r]||'–:–',x.b,x.r=='w'?x.a:x.r=='b'?x.b:'']))}
- else if(kind=='game'){const[wi,qi]=v.split(':').map(Number),p=PS(wi)[qi];title='Spieltag '+(wi+1);duel2([[p.q.a,p.q.b,p.h,p.s?'Partie':'Hinspiel'],...(p.s?[]:[[p.q.b,p.q.a,p.r,'Rückspiel']])],430)}
+   T(i+1,105,m,f);T(x.n,155,m,f,'#fff','left',370);T(elo(x.n),590,m,f,'#9aa3ad');T(x.g,690,m,f,'#9aa3ad');T(x.s+'-'+x.u+'-'+x.v,815,m,f,'#9aa3ad');T(x.p,970,m,f,green)})}
+   else if(kind=='week'){title='Spieltag '+(+v+1);name='spieltag-'+(+v+1);rows(PS(+v).map(p=>{const x=sumPair(p);return[p.q.a,x.n?fmtP(x.a)+':'+fmtP(x.b):'–:–',p.q.b,x.a>x.b?p.q.a:x.b>x.a?p.q.b:'']}))}
+else if(kind=='game'){const[wi,qi]=v.split(':').map(Number),p=PS(wi)[qi];title='Spieltag '+(wi+1);duel2([[p.q.a,p.q.b,p.h,p.s?'Partie':'Hinspiel'],...(p.s?[]:[[p.q.b,p.q.a,p.r,'Rückspiel']])],430);const x=sumPair(p);if(!p.s&&x.n)T('Gesamt '+p.q.a+' '+fmtP(x.a)+':'+fmtP(x.b)+' '+p.q.b,540,1275,34,gold)}
  else if(kind=='round'){const r=koAll()[+v];title=r[0];rows(r[1].map(po))}
  else if(kind=='match'){const[i,j]=v.split(':').map(Number),r=koAll()[i],y=r[1][j],m=POe().m[y.id]||{},w=m.f?y.b:y.a,b=m.f?y.a:y.b;title=r[0];
   duel2([[w,b,m.h,POe().two?'Hinspiel':'Partie'],...(POe().two?[[b,w,m.r,'Rückspiel']]:[])],400);
   if(m.h)T('Gesamt '+y.a+' '+y.r.pa+':'+y.r.pb+' '+y.b+(y.r.win?' · Sieger: '+y.r.win:''),540,1275,34,gold)}
  else if(kind=='po'){title='Playoffs';rows(koAll().flatMap(([n,ms])=>[n,...ms.map(po)]))}
- else if(kind=='podium'){title='Siegerehrung';const P=podium(S);[[P.c,'🥇',430,300,gold],[P.s,'🥈',760,230,'#cbd5e1'],[P.t,'🥉',1020,230,'#d08b5b']].forEach(([n,md,y,hh,col])=>{if(!n)return;box(y,hh,card2);T(md,540,y+hh*.36,hh*.4);T(n,540,y+hh*.76,hh>250?76:58,col)})}
+ else if(kind=='podium'){title='Siegerehrung';const P=podium(S);[[P.c,'🥇',430,300,gold],[P.s,'🥈',760,230,'#cbd5e1'],[P.t,'🥉',1020,230,'#d08b5b']].forEach(([n,md,y,hh,col])=>{if(!n)return;box(y,hh,card2);T(md,540,y+hh*.36,hh*.4);T(nE(n),540,y+hh*.76,hh>250?76:58,col)})}
  else{title='Alle Champions';const L=real().map(({s})=>withS(s,()=>{const d=champOf();return d?[s.season,'🏆',d.c,d.c]:null})).filter(Boolean);L.length?rows(L):T('Noch kein Champion',540,700,48)}
  T(title,540,362,40);preview(c,name+'-'+S.season)}
-function preview(c,name){c.toBlob(b=>{const f=new File([b],name.replace(/[^\w-]+/g,'_')+'.png',{type:'image/png'}),u=URL.createObjectURL(b),o=document.createElement('div');o.id='ov';
+let batch=null;
+function gallery(L){const o=document.createElement('div');o.id='ov';o.style.overflow='auto';o.style.justifyContent='flex-start';
+ const F=L.map(([c,name])=>{const d=c.toDataURL(),bin=atob(d.split(',')[1]);return{d,f:new File([Uint8Array.from(bin,x=>x.charCodeAt(0))],name.replace(/[^\w-]+/g,'_')+'.png',{type:'image/png'})}});
+ o.innerHTML=F.map(x=>`<img src="${x.d}" alt="Vorschau" style="flex:none"><a download="${x.f.name}" href="${x.d}"><button>Speichern</button></a>`).join('')+`<div class="row"><button class="on">Alle teilen</button><button>Schließen</button></div>`;
+ const[sh,cl]=o.querySelectorAll('.row button'),files=F.map(x=>x.f);if(!(navigator.canShare&&navigator.canShare({files})))sh.remove();else sh.onclick=()=>navigator.share({files}).catch(()=>{});
+ cl.onclick=()=>o.remove();document.body.appendChild(o)}
+function preview(c,name){if(batch)return batch.push([c,name]);c.toBlob(b=>{const f=new File([b],name.replace(/[^\w-]+/g,'_')+'.png',{type:'image/png'}),u=URL.createObjectURL(b),o=document.createElement('div');o.id='ov';
  o.innerHTML=`<img src="${c.toDataURL()}" alt="Vorschau"><div style="color:#fff">Speichern klappt nicht? Bild gedrückt halten.</div><div class="row"><button class="on">Teilen</button><a download="${f.name}" href="${u}"><button>Speichern</button></a><button>Schließen</button></div>`;
  const[sh,,cl]=o.querySelectorAll('button');if(!(navigator.canShare&&navigator.canShare({files:[f]})))sh.remove();else sh.onclick=()=>navigator.share({files:[f]}).catch(()=>{});
  cl.onclick=()=>{o.remove();URL.revokeObjectURL(u)};document.body.appendChild(o)})}
