@@ -187,7 +187,7 @@ function poView(){const p=POe(),pl=koPlan(),h=buildKO(pl.seeds,pl.slot,pl.pre,p.
 // ===== Saison in Unterbereiche =====
 let seSub='cur';
 const seOpen=new Set();
-const SE=[['[data-del]','cur','Turniere löschen'],['#sn','cur','Saisonname'],['[data-a="sys"]','cur','Turniersystem & Spielplan'],['[data-a="sdone"]','cur','Saison abschließen'],
+const SE=[['#sn','cur','Saisonname'],['[data-a="sys"]','cur','Turniersystem & Spielplan'],['[data-a="sdone"]','cur','Saison abschließen'],
  ['#newcard','new','Neue Saison anlegen'],['#nxn','new','Folgesaison mit Auf- und Abstieg'],
  ['[data-a="pomode"]','rules','Playoffs'],['[data-a="pw"]','rules','Punkte'],['[data-a="fm"]','rules','Spielformat'],['[data-a="zadd"]','rules','Platz-Farben'],
  ['#bkfile','data','Sicherungen'],['#pgnf','data','PGN-Dateien importieren'],['#js','data','JSON anzeigen und importieren'],['[data-a="delse"]','data','⚠ Saison löschen']];
@@ -583,7 +583,7 @@ function newCard(){const o=(v,t,c)=>`<option value="${v}" ${v==c?'selected':''}>
  <div class="row" style="margin:8px 0"><span>Auf-/Absteiger</span><select id="nsx">${[0,1,2,3].map(v=>o(v,v,2)).join('')}</select></div><details><summary>Teilnehmer auswählen (nach Elo auf die Ligen verteilt)</summary>${[...new Set(ALL.seasons.flatMap(x=>x.players.map(p=>p.n)))].map(n=>`<label style="display:block"><input type="checkbox" class="nspl" value="${esc(n)}" ${f.some(y=>y.players.some(p=>p.n===n))?'checked':''}> ${esc(n)}</label>`).join('')}</details>
  <button data-a="mkse">Saison anlegen</button><div class="mu">Danach Spieler prüfen und unter „Saison“ den Spielplan erzeugen (je Liga).</div></div>`
  +(f.length>1?`<div class="card"><b>⬆⬇ Folgesaison mit Auf- und Abstieg</b><div class="mu">${f[0].up||0} pro Liga, nach Tabellenstand von „${esc(S.ev)}“.</div><div class="row" style="margin-top:6px"><input id="nxn" placeholder="Name der Folgesaison"><button data-a="nextse">Erstellen</button></div></div>`:'')}
-const vSeOld=vSe;vSe=()=>(ok?delCard()+vBackup()+newCard()+(S.sys==='team'?poSwitch().slice(0,0):''):'')+vSeOld();
+const vSeOld=vSe;vSe=()=>(ok?vBackup()+newCard()+(S.sys==='team'?poSwitch().slice(0,0):''):'')+vSeOld();
 // ===== Ergebnis eintippen =====
 const RT2={w:'1-0',d:'½',b:'0-1'};
 
@@ -808,11 +808,6 @@ function poll(){const a=document.activeElement;if(!token&&!document.hidden&&!(a&
 setInterval(poll,60000);document.addEventListener('visibilitychange',poll);
 window.addEventListener('beforeunload',e=>{if(token&&snap()!==last){e.preventDefault();e.returnValue=''}});
 // Reiter je nach Turniermodus
-function delCard(){return `<div class="card">${ALL.seasons.map((x,i)=>`<div class="row" style="justify-content:space-between;margin:6px 0"><span>${esc(x.season)} <span class="mu">${x.players.length} Spieler</span></span><button class="d" data-del="${i}">Löschen</button></div>`).join('')}</div>`}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-del]');if(!b||!ok)return;const i=+b.dataset.del,x=ALL.seasons[i];
- if(ALL.seasons.length<2){alert('Das letzte Turnier kann nicht gelöscht werden. Lege zuerst ein neues an.');return}
- if(!confirm('„'+x.season+'“ mit allen Ergebnissen für alle löschen?'))return;
- const cur=ALL.seasons[ALL.cur];ALL.seasons.splice(i,1);ALL.cur=Math.max(0,ALL.seasons.indexOf(cur));if(cur===x)ALL.cur=ALL.seasons.length-1;S=ALL.seasons[ALL.cur];wk=sw=rw=0;save();render()});
 var TABNAME={team:'Turnierbaum',ko:'Turnierbaum',gruppe:'Gruppen',ligako:'Ligaphase'};
 function tabOK(k){const hidden={team:['res','wk','sim','ehr'],ko:['res','sim']};return !(hidden[S.sys]||[]).includes(k)}
 function nameTab(){const b=document.querySelector('#tabs [data-k="tab"] span:last-child'),n=(TABNAME||{})[S.sys]||'Tabelle';if(b)b.textContent=n}
