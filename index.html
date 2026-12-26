@@ -610,12 +610,12 @@ const vSeOld=vSe;vSe=()=>(ok?vBackup()+newCard()+(S.sys==='team'?poSwitch().slic
 // ===== Ergebnis eintippen =====
 const RT2={w:'1-0',d:'½',b:'0-1'};
 const ptsRes=v=>{const p=PT();return v==='w'?p.w+':'+p.l:v==='b'?p.l+':'+p.w:v==='d'?p.d+':'+p.d:''};
-function inp(i,f,v){return `<input data-q="${i}" data-f="${f}" value="${ptsRes(v)}" placeholder="–" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="Ergebnis">`}
+function inp(i,f,v){return `<select data-q="${i}" data-f="${f}" aria-label="Ergebnis">${['','w','d','b'].map(x=>opt(x,v)).join('')}</select>`}
 function parseRes(t){t=t.trim().toLowerCase().replace(/\s/g,'').replace(/–/g,'-');const p=PT();if(!t||t=='-')return '';
  if(['1','1-0','1:0',p.w+':'+p.l].includes(t))return 'w';if(['0','0-1','0:1',p.l+':'+p.w].includes(t))return 'b';
  if(['½','r','=','5','0,5','0.5',',5','.5','1/2','1/2-1/2',p.d+':'+p.d].includes(t))return 'd';return null}
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset.q==null||!ok)return;const r=parseRes(t.value);t.classList.toggle('err',r===null);
- if(r===null)return;S.weeks[wk][+t.dataset.q][t.dataset.f]=r;t.value=ptsRes(r);save()});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.q==null||!ok)return;const r=t.value;
+ if(r===null)return;S.weeks[wk][+t.dataset.q][t.dataset.f]=r;save()});
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key!='Enter'||t.dataset.q==null)return;const a=[...document.querySelectorAll('[data-q]')],n=a[a.indexOf(t)+1];n?n.focus():t.blur()});
 // ===== Rückgängig =====
 var hist=[],prev=null;
@@ -661,7 +661,7 @@ const champOf=()=>{const d=poData();return d.c?d:null};
 let newsEdit=-1;
 const today=()=>new Date().toLocaleDateString('sv-SE'),dDe=d=>d?d.split('-').reverse().join('.'):'';
 function vHome(){const nw=(n,i)=>ok&&newsEdit===i?`<div class="card"><p><input id="eh" value="${esc(n.h).replace(/"/g,'&quot;')}" style="width:100%"></p><p><textarea id="ex" rows="4">${esc(n.x)}</textarea></p><button data-n="nsave" data-i="${i}">Speichern</button> <button data-n="ncancel">Abbrechen</button></div>`
-   :card('📣 '+n.h,n.x,`<div class="mu">${esc(n.d)}${ok?` <button data-n="nedit" data-i="${i}">Bearbeiten</button> <button data-n="nup" data-i="${i}">Nach oben</button> <button class="d" data-n="del" data-i="${i}">Löschen</button>`:''}</div>`);
+   :card('📣 '+n.h,n.x,`<div class="mu">${esc(n.d)}${ok?` <button data-n="nedit" data-i="${i}">Bearbeiten</button> <button data-n="nup" data-i="${i}">↑ Hoch</button> <button data-n="ndown" data-i="${i}">↓ Runter</button> <button class="d" data-n="del" data-i="${i}">Löschen</button>`:''}</div>`);
  const man=(ALL.news||[]).map(nw).join('');
  const form=ok?`<details class="card"><summary>News schreiben</summary><p><input id="nh" placeholder="Überschrift" style="width:100%"></p><p><textarea id="nx" rows="3" placeholder="Text"></textarea></p><button data-n="add">Veröffentlichen</button></details>`:'';
  const L=real().map(({s,i})=>withS(s,()=>{const d=champOf(),t=today();
@@ -670,16 +670,19 @@ function vHome(){const nw=(n,i)=>ok&&newsEdit===i?`<div class="card"><p><input i
    const when=s.von&&s.bis?dDe(s.von)+' bis '+dDe(s.bis):s.von?'ab '+dDe(s.von):s.bis?'bis '+dDe(s.bis):'';
    const edit=ok?`<details class="card"><summary>Turnier auf der Startseite bearbeiten</summary><p><label>Beginn <input type="date" id="von-${i}" value="${s.von||''}"></label> <label>Ende <input type="date" id="bis-${i}" value="${s.bis||''}"></label></p><p><textarea id="info-${i}" rows="3" placeholder="Info zum Turnier (Termine, Hinweise)">${esc(s.info||'')}</textarea></p><p><label><input type="checkbox" id="hide-${i}" ${s.hide?'checked':''}> Auf der Startseite ausblenden</label></p><button data-n="tsave" data-i="${i}">Speichern</button></details>`:'';
    const show=(ok||!s.hide)&&(ok||N.length||s.info||when);
-   return{st,i,von:s.von||'',bis:s.bis||'',html:show?`<h3 style="margin:16px 0 2px">${esc(s.season)}${s.hide?' (ausgeblendet)':''}</h3>${when?`<div class="mu">${when}</div>`:''}${s.info?card('ℹ️ Info',s.info):''}${N.map(n=>autoCard(s.season,n)).join('')}<button data-n="goto" data-i="${i}">Zur Tabelle</button>${edit}`:''}}));
+   return{st,i,von:s.von||'',bis:s.bis||'',html:show?`<h3 style="margin:16px 0 2px">${esc(s.season)}${s.hide?' (ausgeblendet)':''}</h3>${when?`<div class="mu">${when}</div>`:''}${s.info?card('ℹ️ Info',s.info):''}${ordered(s.season,N).map(n=>autoCard(s.season,n)).join('')}<button data-n="goto" data-i="${i}">Zur Tabelle</button>${edit}`:''}}));
  L.sort((a,b)=>a.st-b.st||(a.st==1?a.von.localeCompare(b.von):a.st==2?b.bis.localeCompare(a.bis):b.von.localeCompare(a.von))||b.i-a.i);
+ const ord=ALL.blockOrder||[],nm=x=>ALL.seasons[x.i].season,pos=x=>ord.indexOf(nm(x));L.sort((a,b)=>a.st-b.st||pos(a)-pos(b));
+ shownBlocks=L.filter(x=>x.html).map(x=>({st:x.st,n:nm(x)}));
+ if(ok)L.forEach(x=>{x.html=x.html.replace('</h3>',()=>`</h3><div class="row" style="margin:4px 0"><button data-an="bup" data-s="${esc(nm(x))}">↑ Block hoch</button><button data-an="bdown" data-s="${esc(nm(x))}">↓ Block runter</button></div>`)});
  const sec=(st,t)=>{const h=L.filter(x=>x.st==st).map(x=>x.html).join('');return h?`<h2 style="margin:22px 0 0">${t}</h2>`+h:''};
  return form+man+sec(0,'Läuft gerade')+sec(1,'Demnächst')+sec(2,'Beendet')}
 document.addEventListener('click',e=>{const t=e.target,a=t.dataset.n;if(!a)return;
  if(a=='add'||a=='del'){if(!ok)return;if(a=='add'){const h=$('#nh').value.trim(),x=$('#nx').value.trim();if(!h)return alert('Bitte eine Überschrift eingeben.');(ALL.news=ALL.news||[]).unshift({h,x,d:new Date().toLocaleDateString('de-DE')})}else{if(!confirm('News löschen?'))return;ALL.news.splice(+t.dataset.i,1)}save();render()}
- else if(['nedit','ncancel','nsave','nup','tsave'].includes(a)){if(!ok)return;const i=+t.dataset.i;
+ else if(['nedit','ncancel','nsave','nup','ndown','tsave'].includes(a)){if(!ok)return;const i=+t.dataset.i;
    if(a=='nedit'){newsEdit=i;return render()}if(a=='ncancel'){newsEdit=-1;return render()}
    if(a=='nsave'){const h=$('#eh').value.trim();if(!h)return alert('Bitte eine Überschrift eingeben.');Object.assign(ALL.news[i],{h,x:$('#ex').value.trim()});newsEdit=-1}
-   else if(a=='nup'){ALL.news.unshift(...ALL.news.splice(i,1));newsEdit=-1}
+   else if(a=='nup'||a=='ndown'){const j=i+(a=='nup'?-1:1);if(ALL.news[j])[ALL.news[i],ALL.news[j]]=[ALL.news[j],ALL.news[i]];newsEdit=-1}
    else Object.assign(ALL.seasons[i],{von:$('#von-'+i).value,bis:$('#bis-'+i).value,info:$('#info-'+i).value.trim(),hide:$('#hide-'+i).checked});
    save();render()}
   else if(a=='wkall'){document.querySelectorAll('.mw').forEach(x=>x.checked=true)}
@@ -709,10 +712,14 @@ document.addEventListener('click',e=>{if(e.target.id!=='igfill'||!ok)return;cons
   else w.eval('slideData.title='+JSON.stringify(t+' · '+S.season)+';slideData.bullets='+JSON.stringify(L.map(x=>({main:x,subs:[]})))+';document.getElementById("input-title").value=slideData.title;updateTitle(slideData.title);renderEditor();renderSlide()')}catch(x){alert('Der Generator ist noch nicht geladen. Bitte kurz warten.')}});
 const pairScore=p=>{const x=sumPair(p),open=(p.h?0:1)+(p.s||p.r?0:1);return{a:p.q.a,b:p.q.b,score:x.n?fmtP(x.a)+':'+fmtP(x.b):'–:–',win:x.a>x.b?p.q.a:x.b>x.a?p.q.b:'',note:x.n&&open?(p.h?'Rückspiel offen':'Hinspiel offen'):''}};
 let anEdit='';
-function autoCard(season,[h,x]){const k=season+'|'+h+'|'+x,o=(ALL.autoEdit||{})[k];if(o&&o.hide)return ok?`<div class="card mu">Ausgeblendet: ${esc(h)} <button data-an="reset" data-k="${esc(k)}">Wieder anzeigen</button></div>`:'';
+const shown={};let shownBlocks=[];
+function ordered(season,N){const o=(ALL.newsOrder||{})[season]||[],p=n=>{const i=o.indexOf(n[0]);return i<0?999:i},L=[...N].sort((a,b)=>p(a)-p(b));shown[season]=L.map(n=>n[0]);return L}
+function autoCard(season,[h,x]){const mv=` <button data-an="up" data-s="${esc(season)}" data-h="${esc(h)}">↑ Hoch</button> <button data-an="down" data-s="${esc(season)}" data-h="${esc(h)}">↓ Runter</button>`;const k=season+'|'+h+'|'+x,o=(ALL.autoEdit||{})[k];if(o&&o.hide)return ok?`<div class="card mu">Ausgeblendet: ${esc(h)} <button data-an="reset" data-k="${esc(k)}">Wieder anzeigen</button></div>`:'';
  const H=o?o.h:h,X=o?o.x:x;if(ok&&anEdit===k)return `<div class="card"><p><input id="anh" value="${esc(H)}" style="width:100%"></p><p><textarea id="anx" rows="4" style="width:100%">${esc(X)}</textarea></p><button data-an="save" data-k="${esc(k)}">Speichern</button> <button data-an="cancel">Abbrechen</button></div>`;
- return card(H,X,ok?`<div class="mu"><button data-an="edit" data-k="${esc(k)}">Bearbeiten</button> <button data-an="hide" data-k="${esc(k)}">Ausblenden</button>${o?` <button data-an="reset" data-k="${esc(k)}">Original</button>`:''}</div>`:'')}
+ return card(H,X,ok?`<div class="mu"><button data-an="edit" data-k="${esc(k)}">Bearbeiten</button> <button data-an="hide" data-k="${esc(k)}">Ausblenden</button>${mv}${o?` <button data-an="reset" data-k="${esc(k)}">Original</button>`:''}</div>`:'')}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-an]');if(!b||!ok)return;const a=b.dataset.an,k=b.dataset.k;
+ if(a==='bup'||a==='bdown'){const L=shownBlocks.map(x=>x.n),i=L.indexOf(b.dataset.s),j=i+(a==='bup'?-1:1);if(!shownBlocks[i]||!shownBlocks[j]||shownBlocks[i].st!==shownBlocks[j].st)return;[L[i],L[j]]=[L[j],L[i]];ALL.blockOrder=L;save();return render()}
+ if(a==='up'||a==='down'){const se=b.dataset.s,L=[...(shown[se]||[])],i=L.indexOf(b.dataset.h),j=i+(a==='up'?-1:1);if(i<0||j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];(ALL.newsOrder=ALL.newsOrder||{})[se]=L;save();return render()}
  if(a==='edit'){anEdit=k;return render()}if(a==='cancel'){anEdit='';return render()}const m=ALL.autoEdit=ALL.autoEdit||{};
  if(a==='save')m[k]={h:$('#anh').value.trim(),x:$('#anx').value.trim()};else if(a==='hide')m[k]={hide:true};else delete m[k];anEdit='';save();render()});
 function koGames(y){const m=POe().m[y.id]||{},w=m.f?y.b:y.a,b=m.f?y.a:y.b,g=[[w,b,m.h],...(POe().two?[[b,w,m.r]]:[])];return g.map(([a,c,r])=>[a,RT2[r]||'–:–',c,r==='w'?a:r==='b'?c:''])}
@@ -736,11 +743,10 @@ function poster(kind){const c=document.createElement('canvas');c.width=1080;c.he
  const one=(a,sc,b,note)=>{box(330,520,card2);T(a,540,420,70);T(sc,540,590,170);T(b,540,760,70);if(note)T(note,540,940,32,'#666')};
  const po=y=>[y.a,(POe().m[y.id]||{}).h?fmtP(y.r.pa)+':'+fmtP(y.r.pb):'vs',y.b,y.r.win];
  if(kind=='tab'){const sv=($('#x-tabw')||{}).value,st=sv===undefined?0:+sv+1;title=(v===''?'Tabelle':'Gruppe '+'ABCDEFGH'[v])+(st?' · Spieltag '+st:'');if(st)name='tabelle-spieltag-'+st;const t=calc(st||NW()).filter(x=>v===''||(S.grp||{})[x.n]===+v),h=Math.min(70,695/(t.length||1)),f=Math.min(34,h*.5);
-  ['Elo','Sp','S-U-N','Pkt','Letzte 5'].forEach((l,i)=>T(l,[480,555,650,750,905][i],308,22,'#666'));
+  ['Elo','Sp','S-U-N','Pkt'].forEach((l,i)=>T(l,[590,690,810,950][i],308,24,'#666'));
   t.forEach((x,i)=>{const y=330+i*h,m=y+h/2-3;box(y,h-6,card2);if(v===''){g.fillStyle=zc(i+1);g.fillRect(50,y,14,h-6)}
-   T(i+1,90,m,f);T(x.n,130,m,f,'#000','left',300);T(elo(x.n),480,m,f*.85,'#666');T(x.g,555,m,f);T(x.s+'-'+x.u+'-'+x.v,650,m,f*.85);T(x.p,750,m,f,'#000','center',80,900);
-   const L=[];for(let w=0;w<(st||NW());w++)games(w).forEach(q=>{if(q.r&&(q.a===x.n||q.b===x.n))L.push(q.r==='d'?'U':(q.r==='w')===(q.a===x.n)?'S':'N')});
-   L.slice(-5).forEach((r,j)=>{const d=Math.min(34,h-12),px=815+j*40;g.fillStyle={S:'#15803d',U:'#6b7280',N:'#b91c1c'}[r];g.fillRect(px,m-d/2,d,d);T(r,px+d/2,m,d*.6,'#fff','center',d)})})}
+   T(i+1,90,m,f);T(x.n,130,m,f,'#000','left',400);T(elo(x.n),590,m,f*.85,'#666');T(x.g,690,m,f);T(x.s+'-'+x.u+'-'+x.v,810,m,f*.85);T(x.p,950,m,f,'#000','center',80,900);
+   })}
    else if(kind=='week'){title='Spieltag '+(+v+1);name='spieltag-'+(+v+1);rows(PS(+v).map(p=>{const x=pairScore(p);return[x.a,x.score,x.b,x.win]}));const o=PS(+v).map(pairScore).filter(x=>x.note);if(o.length)T('Offen: '+o.map(x=>x.a+' – '+x.b).join(', '),540,1064,20,'#666')}
 else if(kind=='game'){const[wi,qi]=v.split(':').map(Number),x=pairScore(PS(wi)[qi]);title='Spieltag '+(wi+1);one(x.a,x.score,x.b,x.note)}
  else if(kind=='round'){const r=koAll()[+v];title=r[0];rows(r[1].map(po))}
